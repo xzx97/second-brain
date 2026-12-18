@@ -1,0 +1,14 @@
+# Obsidian machine-local UI state
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# Local secretary cursor (if personal mode writes here)
+.secretary_state.json
