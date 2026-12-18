@@ -1,0 +1,13 @@
+{
+  "commitMessage": "vault sync: {{date}}",
+  "autoCommitMessage": "vault sync: {{date}}",
+  "autoSaveInterval": 15,
+  "autoPullInterval": 15,
+  "autoPullOnBoot": true,
+  "pullBeforePush": true,
+  "syncMethod": "rebase",
+  "rebaseAutoStash": "enabled",
+  "disablePopupsForNoChanges": true,
+  "showStatusBar": true,
+  "showBranchStatusBar": true
+}

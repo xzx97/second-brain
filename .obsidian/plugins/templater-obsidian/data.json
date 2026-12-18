@@ -1,0 +1,11 @@
+{
+  "templates_folder": "04_Templates",
+  "trigger_on_file_creation_mode": "folder",
+  "folder_templates": [
+    {
+      "folder": "01_Daily",
+      "template": "04_Templates/daily_note.md"
+    }
+  ],
+  "syntax_highlighting": true
+}

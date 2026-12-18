@@ -1,3 +1,11 @@
+---
+type: topic
+title: "Ubuntu 全局主题一键切换手册（theme-switch）"
+date: 2026-12-18
+status: done
+tags: [topic, linux, desktop]
+---
+
 # Ubuntu 全局主题一键切换手册（`theme-switch`）
 
 > 本手册整合自 Ubuntu 桌面极客主题统一配置记录，记录 **`theme-switch` 一键联动切换框架** 的命令用法、覆盖范围、自定义扩展方式、Antigravity 客户端深浅色联动色值及常见问题修复。
