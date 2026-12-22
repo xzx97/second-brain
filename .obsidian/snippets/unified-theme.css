@@ -1,0 +1,19 @@
+/* Managed by theme-switch (claude-paper) */
+.theme-light {
+  --background-primary: #F4EFE6;
+  --background-primary-alt: #EDE6D9;
+  --background-secondary: #EDE6D9;
+  --background-secondary-alt: #F9F6F0;
+  --background-modifier-border: rgba(58, 50, 40, 0.24);
+  --background-modifier-hover: rgba(217, 119, 87, 0.14);
+  --text-normal: #1F1E1C;
+  --text-muted: #706B63;
+  --text-accent: #D97757;
+  --text-accent-hover: #4A7860;
+  --interactive-accent: #C26142;
+  --interactive-accent-hover: #D97757;
+  --text-on-accent: #FDFBF7;
+  --caret-color: #D97757;
+  --code-background: #F9F6F0;
+  --font-monospace-theme: 'JetBrainsMono Nerd Font', 'Noto Sans Mono CJK SC', monospace;
+}

@@ -1,3 +1,7 @@
 {
-  "showRibbon": false
+  "showRibbon": false,
+  "theme": "moonstone",
+  "enabledCssSnippets": [
+    "unified-theme"
+  ]
 }
