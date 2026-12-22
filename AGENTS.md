@@ -21,9 +21,12 @@
 | :--- | :--- | :--- |
 | `00_Inbox/curiosity_backlog.md` | **INTP 好奇心与待深挖雷达** | 收集所有暂时没空展开的技术火花，按「主线杠杆 × 系统深度」标注优先级 |
 | `00_Inbox/sanitized_staging.md` | **脱敏待审草稿区** | 公司机产出的待入库通用笔记暂存处，经用户确认后移入 `02_Topics/` |
+| `00_Inbox/Clippings/` | **Web Clipper 网页/文章收件箱** | 存放待消化的博客、公众号、技术文章剪藏；消化完标记 `status: done` 或沉淀进 `02_Topics/` |
 | `01_Daily/` | **脱敏版每日认知简报** | 文件名 `YYYY-MM-DD.md`，记录可公开复用的通用收获与复盘 |
-| `02_Topics/` | **成体系主题知识库** | 经过深挖或整理的专题文档、论文精读、工具手册（尽量用相对路径链接图片） |
+| `02_Topics/Papers/` | **论文精读知识库** | 按 `04_Templates/paper_note.md` 写入研发视角论文精读（PDF 原件放 Google Drive，不入 Git） |
+| `02_Topics/` | **成体系主题知识库** | 经过深挖或整理的专题文档、工具手册与精选文章笔记 |
 | `03_Archive/` | **阶段性长期归档** | 已完成的大型脱敏复盘与历史专题 |
+| `04_Templates/` | **Obsidian & Web Clipper 模板** | Templater 笔记模板及可一键导入浏览器的 Web Clipper JSON 模板 |
 
 ---
 

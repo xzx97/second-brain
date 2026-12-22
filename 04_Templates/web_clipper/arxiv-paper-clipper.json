@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "0.1.0",
+  "name": "arXiv / alphaXiv 论文一键收藏",
+  "behavior": "create",
+  "noteNameFormat": "{{date|date:\"YYYY-MM-DD\"}}_{{title|safe_name}}",
+  "path": "02_Topics/Papers",
+  "noteContentFormat": "# {{title}}\n\n> 原文：{{url}} ｜ 代码： ｜ PDF 存档（Google Drive）：\n\n## 1. 一句话核心贡献（TL;DR）\n-\n\n## 2. 第一性原理：解决了什么本质瓶颈？\n-\n\n## 3. 核心架构与工程细节\n-\n\n## 4. 批判性审视与启发\n-\n\n---\n\n## 原始摘要摘录\n{{content}}",
+  "properties": [
+    {
+      "name": "type",
+      "value": "paper",
+      "type": "text"
+    },
+    {
+      "name": "title",
+      "value": "{{title}}",
+      "type": "text"
+    },
+    {
+      "name": "date",
+      "value": "{{date|date:\"YYYY-MM-DD\"}}",
+      "type": "date"
+    },
+    {
+      "name": "area",
+      "value": "Embodied-AI",
+      "type": "multitext"
+    },
+    {
+      "name": "status",
+      "value": "inbox",
+      "type": "text"
+    },
+    {
+      "name": "rating",
+      "value": "3",
+      "type": "number"
+    },
+    {
+      "name": "source",
+      "value": "{{url}}",
+      "type": "text"
+    },
+    {
+      "name": "code",
+      "value": "",
+      "type": "text"
+    },
+    {
+      "name": "drive_pdf",
+      "value": "",
+      "type": "text"
+    },
+    {
+      "name": "tags",
+      "value": "paper",
+      "type": "multitext"
+    }
+  ],
+  "triggers": [
+    "https://arxiv.org/abs/",
+    "https://alphaxiv.org/abs/",
+    "https://www.alphaxiv.org/abs/"
+  ]
+}
