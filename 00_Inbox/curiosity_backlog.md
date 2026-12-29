@@ -16,6 +16,9 @@
 | `待挖` | **「机器人作为计算机外设」的沙漏体系架构（Robot Peripheral Protocol）** | 具身范式演进思考（System 0~2 / RUA） | 跳出「本体 × 任务」端到端拟合的组合爆炸，借鉴 ISA / USB / POSIX 信号与 MCP 定义 `Manifest / Skills / Interrupts / Safety Envelope` 四层契约，直接承接大模型 Agent 智力红利 | 起草 `v0.1` 协议草案，并用「数字-物理长程任务 / 强接触操作 / 断网与外力扰动」三类边界用例做反证压力测试 |
 | `待挖` | **任务编排 Slot 与异构 VLA 技能阶段的接口解耦（Skill-Slot Contract）** | 多权重 VLA 混编与跨模型交接实践 | 解决单流程强绑定单模型及跨模型阶段定义漂移导致的边界跳变，为「多专家策略 + 确定性状态机」热插拔混编提供可组合抽象 | 抽象统一 Stage Slot 的前置守卫、执行契约与退出判定协议，设计防跨权重边界状态机双跳机制 |
 | `待挖` | **流匹配 VLA 推理步数折中与端到端闭环延迟分解** | 真机高频控制抖动排查与 $\pi$ 系列 RTC 研习 | 量化相机曝光传输、图像解码与扩散/流匹配去噪各段延迟占比，平衡离线轨迹精度与闭环控制平滑度 | 在验证集上绘制 `denoise_steps = 1/2/4/10` 误差-耗时 Pareto 曲线，并与 RTC 异步流修复（Inpainting）做机制对比 |
+| `待挖` | **Flow Matching 离线 Loss 陷阱与「偏心视觉伺服纠偏」的 Bayes 熵下限** | 仿真多色抓取 OOD 成功率从 80% 跃升至 97.8% 实验 | 注入受控偏心悬停与纠偏示教后，尽管离线 Flow Loss 因条件分布熵下限反而更高，但闭环 OOD 成功率大幅提升——揭示了状态覆盖与恢复轨迹（Recovery DAgger）的底层价值 | 从条件向量场期望误差推导多峰/扰动数据的 Bayes 熵下界，总结面向真机遥操作的最小成本纠偏采数范式 |
+| `待挖` | **VLA 推理期 CUDA Graph / `torch.compile` 消除小 Kernel Launch 瓶颈** | `openpi` 源码精读与单卡 Eager BF16 耗时剖析 | 实测 300M 动作专家 10 步去噪在 Eager 模式下因 180 次小 Kernel Launch 反占 65% 延迟（远超 2.5B VLM Prefill 的 16%）；打通静态图捕获是真机压低 VLA 延迟至 50 ms 级的关键护城河 | 在去噪循环外层对比 `torch.compile(mode="reduce-overhead")` 与显式 `CUDAGraph`，用 `torch.profiler` 量化 CPU Launch 空泡消除收益 |
+| `待挖` | **机器人推理与高频传感器录像的零拷贝异步解耦（Zero-Copy Async Telemetry）** | 30Hz 相机实录掉成 ~3Hz 卡顿日志的零阻塞改造 | 把录像与遥测采集从策略步进循环解耦，通过共享只读缓冲区回调在零阻塞推理下保真留存原生 30Hz/200Hz 数据，是事后逐帧归因与数据飞轮回流的关键基建 | 对比 Rust `Arc<Vec<u8>>` 广播通道与共享内存 RingBuffer 在多路高频视频落盘时的背压（Backpressure）与防丢帧策略 |
 
 ---
 
@@ -26,6 +29,10 @@
 | `观察` | **Agent-Based 长期记忆架构（Tiered Memory + Graph/MOC）** | 会话管理与个人秘书搭建 | 探索本地 Markdown + 轻量索引如何避免“记忆腐烂（Memory Rot）” |
 | `观察` | **单文件 HTML/WebGL 极简图形渲染技巧** | 之前聊过的单文件 Web 3A 游戏 | 纯兴趣探索：程序化纹理/着色器/几何压缩如何把完整 3D 场景塞进单个 HTML |
 | `观察` | **AI Agent 时代的极简终端阅读与调试工具栈** | 终端工作站升级与插件内存泄漏排查 | 写代码重心向 Agent 迁移后，梳理以高速阅读、LSP 跳转、终端预览和零泄漏长驻会话为核心的 Neovim/Yazi/复用器配置哲学 |
+| `观察` | **人机协同实时轨迹平滑微调（Shared Autonomy Smooth Nudging）** | 双臂耦合周期轨迹在线 6-DOF 位置微调实践 | 梳理策略执行期叠加热调偏移时，限速斜坡与五次多项式平滑切入如何兼顾实时响应、加速度连续与双臂刚体保姿约束 |
+| `观察` | **滚动平铺桌面体系与 Wayland/X11 研发兼容性权衡（Niri vs GNOME PaperWM）** | Ubuntu 24.04 Niri / GNOME PaperWM + theme-switch 工作站演进 | 总结水平滚动工作区（论文 × 源码 × 终端并排零挤压）、`chezmoi` 跨机复现，以及 Wayland 下 OGRE/GLX 与 X11 会议投屏兼容边界的工程选型 |
+| `观察` | **代码驱动的数学/物理/机器人讲解视频流水线（Audio-First + Remotion / MuJoCo+Manim）** | 雅可比矩阵与卡尔曼滤波 1080p 双原型视频实测 | 拒绝不可控的像素视频生成，用「TTS 音频先行时间轴 JSON + Three.js/MuJoCo 真实仿真 + Manim 8x 提速技巧 + 关键帧视觉自检」将费曼学习法工程化 |
+| `观察` | **Agent 工程化闭环护栏设计（短会话冷启动 + Hooks 拦截 + 领域 Skill 复利）** | 开发者 Agent 工作流全景诊断（高建设度 × 低闭环度） | 探索「1 特性/故障 = 1 短会话（30k–100k 上下文黄金区）+ 外部状态文件冷启动 + `hooks.json` 安全拦截」的个人 AI 杠杆闭环 |
 
 ---
 

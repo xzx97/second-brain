@@ -1,19 +1,19 @@
-/* Managed by theme-switch (terminal-geek) */
-.theme-dark {
-  --background-primary: #0B0F14;
-  --background-primary-alt: #0E1319;
-  --background-secondary: #0E1319;
-  --background-secondary-alt: #111821;
-  --background-modifier-border: rgba(0, 230, 118, 0.34);
-  --background-modifier-hover: rgba(0, 230, 118, 0.16);
-  --text-normal: #D8E6DF;
-  --text-muted: #7D9388;
-  --text-accent: #00E676;
-  --text-accent-hover: #58A6FF;
-  --interactive-accent: #00C864;
-  --interactive-accent-hover: #00E676;
-  --text-on-accent: #0B0F14;
-  --caret-color: #00E676;
-  --code-background: #111821;
+/* Managed by theme-switch (macos-light) */
+.theme-light {
+  --background-primary: #FAFAFA;
+  --background-primary-alt: #F5F5F7;
+  --background-secondary: #F5F5F7;
+  --background-secondary-alt: #FFFFFF;
+  --background-modifier-border: rgba(0, 0, 0, 0.12);
+  --background-modifier-hover: rgba(0, 122, 255, 0.12);
+  --text-normal: #1D1D1F;
+  --text-muted: #6E6E73;
+  --text-accent: #007AFF;
+  --text-accent-hover: #34C759;
+  --interactive-accent: #0066D6;
+  --interactive-accent-hover: #007AFF;
+  --text-on-accent: #FFFFFF;
+  --caret-color: #007AFF;
+  --code-background: #FFFFFF;
   --font-monospace-theme: 'JetBrainsMono Nerd Font', 'Noto Sans Mono CJK SC', monospace;
 }
