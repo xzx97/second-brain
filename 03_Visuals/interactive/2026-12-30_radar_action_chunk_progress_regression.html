@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Resume, Don&#x27;t Restart：动作块切换时的「进度倒退」机制</title>
+  <title>Resume, Don&#x27;t Restart (ChunkResume) · 交互式论文精读</title>
   <style>
 /* Taste Visual Studio — Shared Base Layout, Accessibility & ?export=still Rules */
 *, *::before, *::after { box-sizing: border-box; }
@@ -191,149 +191,540 @@ body[data-theme="academic_sage"] {
   </style>
 </head>
 <body data-theme="academic_sage" data-mode="light">
-  <main class="tvs-stage">
-    <header style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--tvs-hairline);margin-bottom:22px;">
-      <div style="max-width:820px;">
-        <h1 class="tvs-title" style="margin:0;font-size:24px;line-height:1.3;">Resume, Don't Restart (ChunkResume)：消除动作块「进度倒退」</h1>
-        <p style="margin:6px 0 0;font-size:13.5px;color:var(--tvs-muted);">
-          arXiv:2612.46317（Bu et al., 2026-12-29）· 零训练、单次 0.15 ms：用双对齐机制在 ACT / π₀ / π₀.₅ 切块瞬间跳过 δ = ℓ + d 重复动作
+  <div id="readProgress" class="tvs-hide-still" style="position:fixed;top:0;left:0;height:2px;width:0%;background:var(--tvs-accent);z-index:50;transition:width 120ms ease-out;"></div>
+
+  <div class="tvs-essay-shell">
+    <!-- Left Sticky Academic TOC (Desktop Only, hidden in ?export=still) -->
+    <nav class="tvs-toc tvs-hide-still" aria-label="章节目录">
+      <div style="font-size:11px;font-family:var(--tvs-font-mono);color:var(--tvs-subtle);margin-bottom:10px;letter-spacing:0.04em;">PAPER WALKTHROUGH</div>
+      <a href="#sec-intro" class="tvs-toc-link" data-sec="sec-intro">导读 · 核心问题地图</a>
+      <a href="#sec-physics" class="tvs-toc-link" data-sec="sec-physics">§1 物理实验室 · PD 滞后动力学</a>
+      <a href="#sec-paradox" class="tvs-toc-link" data-sec="sec-paradox">§2 重规划悖论 · 三跑道赛跑与证明</a>
+      <a href="#sec-algo" class="tvs-toc-link" data-sec="sec-algo">§3 算法显微镜 · 双对齐与四分支</a>
+      <a href="#sec-rtc" class="tvs-toc-link" data-sec="sec-rtc">§4 合体 RTC · 为什么 12 步后仍退步</a>
+      <a href="#sec-exp" class="tvs-toc-link" data-sec="sec-exp">§5 全量实证看板 · 5 大实验拆解</a>
+      <a href="#sec-critique" class="tvs-toc-link" data-sec="sec-critique">§6 工程批判 · openpi / 真机 5 隐坑</a>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--tvs-hairline);display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:11px;color:var(--tvs-subtle);">阅读模式</div>
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="tvs-mode-btn" data-set-mode="light" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 8px;border:1px solid var(--tvs-hairline);border-radius:6px;font-size:11.5px;cursor:pointer;background:var(--tvs-surface);color:var(--tvs-ink);">
+            <span style="width:8px;height:8px;border-radius:99px;background:#f7f5ef;border:1px solid #8b887f;"></span>日读
+          </button>
+          <button type="button" class="tvs-mode-btn" data-set-mode="dark" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 8px;border:1px solid var(--tvs-hairline);border-radius:6px;font-size:11.5px;cursor:pointer;background:var(--tvs-surface);color:var(--tvs-ink);">
+            <span style="width:8px;height:8px;border-radius:99px;background:#232220;border:1px solid #8da592;"></span>夜读
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Essay Column -->
+    <main class="tvs-essay-main">
+      <!-- ==================== HEADER / INTRO ==================== -->
+      <header id="sec-intro" style="padding-bottom:22px;border-bottom:1px solid var(--tvs-hairline);margin-bottom:28px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+          <span style="font-size:11.5px;font-family:var(--tvs-font-mono);color:var(--tvs-subtle);">arXiv:2612.46317 · Bu, Zhang, Wang, Lyu, Ma (2026-12-29) · Interactive Monograph</span>
+          <div class="tvs-mobile-mode tvs-hide-still" style="display:none;gap:4px;">
+            <button type="button" class="tvs-mode-btn" data-set-mode="light" style="padding:4px 9px;border:1px solid var(--tvs-hairline);border-radius:6px;font-size:11.5px;background:var(--tvs-surface);color:var(--tvs-ink);cursor:pointer;">日读</button>
+            <button type="button" class="tvs-mode-btn" data-set-mode="dark" style="padding:4px 9px;border:1px solid var(--tvs-hairline);border-radius:6px;font-size:11.5px;background:var(--tvs-surface);color:var(--tvs-ink);cursor:pointer;">夜读</button>
+          </div>
+        </div>
+        <h1 class="tvs-title" style="margin:0;font-size:30px;line-height:1.25;">Resume, Don't Restart：为什么动作块策略越勤快重规划反而越慢？</h1>
+        <p style="margin:12px 0 0;font-size:15px;color:var(--tvs-muted);max-width:68ch;">
+          一篇用第一性原理与严格因果干预改写 Action Chunking 执行层认知的论文：它证明哪怕推理耗时归零、哪怕把输入关节态换成无滞后指令，只要机械臂靠位置伺服驱动，每次切块从 <code>j=0</code> 重启都会把进度拉回 <strong>δ = ℓ + d</strong> 步——并给出单次仅 <strong>0.15 ms</strong>、零训练即可落地 ACT / π₀ / π₀.₅ + RTC 的解法 <strong>ChunkResume</strong>。
         </p>
-      </div>
-      <div class="tvs-hide-still" style="display:inline-flex;gap:4px;padding:3px;border-radius:8px;background:var(--tvs-surface);box-shadow:0 0 0 1px var(--tvs-hairline);">
-        <button type="button" class="tvs-mode-btn" data-set-mode="light" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:0;border-radius:6px;font-size:12px;cursor:pointer;background:transparent;color:var(--tvs-ink);">
-          <span style="width:9px;height:9px;border-radius:99px;background:#f7f5ef;border:1px solid #8b887f;"></span>日读宣纸
-        </button>
-        <button type="button" class="tvs-mode-btn" data-set-mode="dark" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:0;border-radius:6px;font-size:12px;cursor:pointer;background:transparent;color:var(--tvs-ink);">
-          <span style="width:9px;height:9px;border-radius:99px;background:#232220;border:1px solid #8da592;"></span>夜读暖炭
-        </button>
-      </div>
-    </header>
 
-    <section id="tvs-content" style="display:grid;grid-template-columns:minmax(0,2.05fr) minmax(245px,1fr);gap:26px;align-items:start;">
-      <div style="display:flex;flex-direction:column;gap:18px;min-width:0;">
-        <!-- Interactive Corollary 1 & Progress Regression Simulator -->
-        <div class="tvs-theorem" style="padding:18px 20px;">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;">
-            <span style="font-size:13px;font-weight:600;color:var(--tvs-accent-ink);">Corollary 1 进度倒退模拟器 · Ñ = T · s / (s − δ)（基准 T = 400 步，上限 523 步）</span>
-            <span id="lagReadout" class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:12.5px;color:var(--tvs-ink-strong);">δ = ℓ(4) + d(0) = 4 步 · s = 10</span>
+        <!-- 4-Pillar Problem Map -->
+        <div class="tvs-grid-4" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px;">
+          <div style="padding:11px 13px;border-radius:8px;background:var(--tvs-surface);box-shadow:0 0 0 1px var(--tvs-hairline);">
+            <div style="font-size:11px;color:var(--tvs-secondary-ink);font-weight:600;">物理病根（Eq. 5）</div>
+            <div style="font-size:13px;font-weight:600;color:var(--tvs-ink-strong);margin-top:3px;">跟踪滞后 ℓ = (k<sub>v</sub>+b)/k<sub>p</sub></div>
+            <div style="font-size:11.5px;color:var(--tvs-muted);margin-top:2px;">30 Hz 位置伺服固有滞后 2–4 步，d=0 时倒退照常发生</div>
+          </div>
+          <div style="padding:11px 13px;border-radius:8px;background:var(--tvs-surface);box-shadow:0 0 0 1px var(--tvs-hairline);">
+            <div style="font-size:11px;color:var(--tvs-secondary-ink);font-weight:600;">悖论代价（Cor. 1）</div>
+            <div style="font-size:13px;font-weight:600;color:var(--tvs-ink-strong);margin-top:3px;">N = T + (ℓ + d)·K</div>
+            <div style="font-size:11.5px;color:var(--tvs-muted);margin-top:2px;">ALOHA ACT s=10 重启成功率从 160/200 断崖跌至 9/200</div>
+          </div>
+          <div style="padding:11px 13px;border-radius:8px;background:var(--tvs-surface-alt);box-shadow:0 0 0 1px var(--tvs-hairline);">
+            <div style="font-size:11px;color:var(--tvs-accent-ink);font-weight:600;">双对齐引擎（Alg. 1）</div>
+            <div style="font-size:13px;font-weight:600;color:var(--tvs-ink-strong);margin-top:3px;">跳过 <span class="hat">δ</span> · 失跟截断 <span class="hat">λ</span>+1</div>
+            <div style="font-size:11.5px;color:var(--tvs-muted);margin-top:2px;">0.15 ms CPU 开销，只在耗尽 / 负重失跟 / 计划突变时切换</div>
+          </div>
+          <div style="padding:11px 13px;border-radius:8px;background:var(--tvs-surface-alt);box-shadow:0 0 0 1px var(--tvs-hairline);">
+            <div style="font-size:11px;color:var(--tvs-accent-ink);font-weight:600;">真机 π₀.₅ + RTC</div>
+            <div style="font-size:13px;font-weight:600;color:var(--tvs-ink-strong);margin-top:3px;">快 2.1s · 滞后 1.6→0.4 步</div>
+            <div style="font-size:11.5px;color:var(--tvs-muted);margin-top:2px;">静态与转盘均超越人类遥操均速（p &lt; 0.001）</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ==================== §1 ACTUATOR PHYSICS LAB ==================== -->
+      <section id="sec-physics" class="tvs-chapter">
+        <h2 class="tvs-h2">§1 物理实验室：为什么「零推理延迟」也会发生进度倒退？</h2>
+        <p class="tvs-prose">
+          很多人直觉以为“切块顿挫是因为模型推理太慢（<code>d &gt; 0</code>）”。但作者在 <strong>Appendix C (Eq. 5)</strong> 指出一个更底层的物理事实：在位置伺服控制下，关节动力学满足
+          <code>m·q̈<sup>obs</sup> = k<sub>p</sub>(q<sup>cmd</sup> − q<sup>obs</sup>) − (k<sub>v</sub> + b)·q̇<sup>obs</sup> − τ<sub>L</sub></code>。
+          当机械臂以恒定速度 <code>v</code> 匀速推进（<code>q̈ = 0</code>）时，电机必须保持非零位置误差才能抵消阻尼 <code>(k<sub>v</sub>+b)v</code> 与外载 <code>τ<sub>L</sub></code>，因此实测状态必然落后指令：
+        </p>
+        <div class="tvs-eq-box">
+          q<sup>cmd</sup>(t) − q<sup>obs</sup>(t) = <span style="color:var(--tvs-accent-ink);font-weight:600;">(k<sub>v</sub> + b) / k<sub>p</sub></span> · v + τ<sub>L</sub> / k<sub>p</sub>
+          &nbsp;&nbsp;⇒&nbsp;&nbsp;
+          无载时间滞后 ℓ<sub>sec</sub> = (k<sub>v</sub> + b) / k<sub>p</sub>
+        </div>
+        <p class="tvs-prose tvs-hide-still">
+          在 DuoBench / MuJoCo 中 <code>k<sub>v</sub> = 0.1 k<sub>p</sub></code>，对应 <code>0.10 s</code>（30 Hz 下正好 <strong>3 个控制步</strong>）。在下方<strong>真实运行的二阶 PD 物理仿真器</strong>里，亲自调刚度 <code>k<sub>p</sub></code>、加外载 <code>τ<sub>L</sub></code>，然后点<strong>「⚡ 触发切块 Restart」</strong>看物理臂如何瞬间失速甚至倒退：
+        </p>
+
+        <!-- LIVE PD PHYSICS SANDBOX -->
+        <div class="tvs-lab-box">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <strong style="font-size:13px;color:var(--tvs-accent-ink);">活体 PD 位置伺服仿真器（30 Hz 步进积分 Eq. 5）</strong>
+            <span id="pdStats" class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:12px;color:var(--tvs-ink-strong);">理论滞后 ℓ = 3.0 步 · 当前误差 Δq = 0.00 rad</span>
           </div>
 
-          <div class="tvs-hide-still" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:12px;">
+          <!-- Controls: Table 9 Causal Gain Presets + Restart/Resume Injectors -->
+          <div class="tvs-hide-still" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+            <button type="button" class="tvs-chip" data-gain="default" aria-pressed="true">默认 1×k<sub>p</sub> (ℓ≈3步)</button>
+            <button type="button" class="tvs-chip" data-gain="half">半刚度 0.5×k<sub>p</sub> (ℓ≈5.5步)</button>
+            <button type="button" class="tvs-chip" data-gain="double">双倍刚度 2×k<sub>p</sub> (ℓ≈1.5步)</button>
+            <button type="button" class="tvs-chip" data-gain="both2x">因果对照 2×k<sub>p</sub> &amp; 2×k<sub>v</sub> (ℓ仍≈3步!)</button>
+            <button type="button" class="tvs-chip" id="btnLoad" aria-pressed="false">模拟抬重锅 τ<sub>L</sub>: 关</button>
+          </div>
+          <div class="tvs-hide-still" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <button type="button" class="tvs-action-btn" id="btnPdRestart">⚡ 触发一次切块 Restart (从 q<sup>obs</sup> 重启)</button>
+            <button type="button" class="tvs-action-btn tvs-action-sage" id="btnPdResume">✓ 触发 ChunkResume 续接 (跳过 ℓ 步)</button>
+            <button type="button" class="tvs-chip" id="btnPdToggle">⏸ 暂停仿真</button>
+            <button type="button" class="tvs-chip" id="btnPdReset">↺ 重置曲线</button>
+          </div>
+
+          <!-- Coupled Visuals: 2D Arm Joint + Live Time-Angle Oscilloscope -->
+          <div class="tvs-grid-pd" style="display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:stretch;">
+            <div style="border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);padding:10px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="font-size:11px;font-family:var(--tvs-font-mono);color:var(--tvs-subtle);">2D 关节实时伺服</div>
+              <svg id="armSvg" viewBox="0 0 190 155" style="width:100%;height:145px;display:block;"></svg>
+              <div id="armEventNote" style="font-size:11px;color:var(--tvs-muted);min-height:30px;line-height:1.45;">
+                虚线目标 q<sup>cmd</sup> 牵引绿臂 q<sup>obs</sup> 前进。
+              </div>
+            </div>
+            <div style="border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);padding:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--tvs-font-mono);color:var(--tvs-subtle);margin-bottom:4px;">
+                <span>时间-角度滚动波形（水平间距 = 跟踪滞后 ℓ）</span>
+                <span id="pdSpeedTag">速度保持 100%</span>
+              </div>
+              <svg id="pdWaveSvg" viewBox="0 0 460 155" style="width:100%;height:155px;display:block;"></svg>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--tvs-hairline);font-size:12.5px;color:var(--tvs-muted);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;" class="tvs-grid-2">
             <div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tvs-muted);margin-bottom:2px;">
-                <span>物理跟踪滞后 ℓ（位置控制器固有）</span>
-                <span id="valEll" class="tvs-tnum" style="font-family:var(--tvs-font-mono);">ℓ = 4 步</span>
-              </div>
-              <div id="lagScrubber" class="tvs-scrubber" aria-label="跟踪滞后步数">
-                <div class="tvs-scrubber-track"><div class="tvs-scrubber-fill"></div></div>
-                <div class="tvs-scrubber-thumb"></div>
-              </div>
+              <strong style="color:var(--tvs-ink-strong);">因果对照（Table 9 实证）：</strong>
+              只翻倍 <code>k<sub>p</sub></code> 时 <code>δ<sub>eff</sub></code> 从 <code>3.85 → 3.05</code>；但同时翻倍 <code>k<sub>p</sub></code> 和 <code>k<sub>v</sub></code>（保持 <code>k<sub>v</sub>/k<sub>p</sub>=0.1</code> 不变），<code>δ<sub>eff</sub>=4.09</code> 几乎不变！证明退步由<strong>时间滞后比</strong>而非绝对刚度驱动。
             </div>
             <div>
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tvs-muted);margin-bottom:2px;">
-                <span>推理延迟 d（异步计算步数）</span>
-                <span id="valD" class="tvs-tnum" style="font-family:var(--tvs-font-mono);">d = 0 步</span>
+              <strong style="color:var(--tvs-secondary-ink);">为什么换「无滞后关节输入」重训也无效（Sec 4.8.2）？</strong>
+              作者把 ACT 输入中的实测角换成无滞后的历史指令 <code>q<sup>cmd</sup></code> 重训，结果倒退中位数仍高达 <strong>4 步（抬锅 12 步）</strong>——因为 <strong>RGB 相机画面里依然真实拍到了落后的机械臂！</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== §2 REPLANNING PARADOX & PROOFS ==================== -->
+      <section id="sec-paradox" class="tvs-chapter tvs-still-hide-chapter">
+        <h2 class="tvs-h2">§2 重规划悖论：三跑道实景赛跑与严格数学证明</h2>
+        <p class="tvs-prose">
+          为什么 DuoBench <code>transfer_gate</code>（步数上限 <strong>523 步</strong>）在理想零延迟（<code>d=0</code>）下，长周期 <code>s=100</code> 只需 <strong>455 步</strong>轻松过关，短周期 <code>s=10</code> 却耗至 <strong>626 步</strong>全军覆没（<code>0/50</code>）？
+          因为每重启一次丢掉 <code>δ</code> 步进度，单轮净推进只有 <code>s − δ</code> 步（<strong>Corollary 1：N = T + δK</strong>）。
+          点下方的<strong>「▶ 播放三跑道赛跑」</strong>，并在中途试着点<strong>「📦 突然移动目标垫子 20 cm」</strong>，亲眼看三种策略的生死分叉：
+        </p>
+
+        <!-- PLAYABLE 3-LANE RACE (Fig. 1a + Fig. 10 combined!) -->
+        <div class="tvs-lab-box">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <strong style="font-size:13px;color:var(--tvs-accent-ink);">DuoBench transfer_gate 仿真赛跑（理想 T=400 步 · 超时红线 523 步 · δ=4）</strong>
+            <span id="raceClock" class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:12.5px;color:var(--tvs-ink-strong);">控制步 t = 0 / 523</span>
+          </div>
+
+          <div class="tvs-hide-still" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <button type="button" class="tvs-action-btn tvs-action-sage" id="btnRacePlay">▶ 播放赛跑</button>
+            <button type="button" class="tvs-chip" id="btnRaceStep">+20 步单步</button>
+            <button type="button" class="tvs-action-btn" id="btnMoveMat">📦 途中移动垫子 20 cm（测试响应性）</button>
+            <button type="button" class="tvs-chip" id="btnRaceReset">↺ 重置起跑</button>
+          </div>
+
+          <svg id="raceSvg" viewBox="0 0 640 215" style="width:100%;height:auto;display:block;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);"></svg>
+          <div id="raceSummary" style="margin-top:10px;font-size:12.5px;color:var(--tvs-muted);line-height:1.6;">
+            点击「▶ 播放赛跑」观察：短周期 <code>s=10</code> 每隔 10 步向后回跳 4 步最终超时；长周期 <code>s=100</code> 静态很快，但一旦中途移动垫子要 95 步才反应过来而放偏；唯独 <code>ChunkResume</code> 兼得速度与响应。
+          </div>
+        </div>
+
+        <!-- Collapsible Formal Mathematical Proofs (Appendix H) -->
+        <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
+          <button type="button" class="tvs-proof-toggle" id="btnProof1" aria-expanded="false">▸ 展开数学证明 1 · Proposition 1 &amp; Corollary 1（总块滞后 δ = ℓ + d 与上下界 Eq. 8）</button>
+          <div id="panelProof1" class="tvs-proof-panel" hidden>
+            <p style="margin:0 0 8px;"><strong>Proposition 1（单次重启的倒退步数）：</strong>设查询时当前块下一个待执行动作为 <code>A<sub>cur</sub>[i]</code>。在同计划假设（Assumption 1）下，因观测滞后 <code>ℓ</code> 步，新块满足 <code>A<sub>new</sub>[j] = A<sub>cur</sub>[i − ℓ + j]</code>。推理期间机械臂又继续执行了 <code>d</code> 步，故新块返回时当前下标已推进至 <code>i' = i + d</code>。代入 <code>i = i' − d</code> 与 <code>δ = ℓ + d</code> 得：</p>
+            <div class="tvs-eq-box" style="margin:6px 0 8px;">A<sub>new</sub>[j] = A<sub>cur</sub>[i' − δ + j], &nbsp;&nbsp; j = 0, …, δ − 1 恰好是刚刚发过的最近 δ 条指令。 ∎</div>
+            <p style="margin:0 0 8px;"><strong>Corollary 1（多次重启的步数膨胀 Eq. 1 &amp; 8）：</strong>设第 <code>k</code> 块在重启前执行 <code>s<sub>k</sub> &gt; δ</code> 步，由数学归纳法每块净推进 <code>g<sub>k</sub> = s<sub>k</sub> − δ</code>，经历 <code>K</code> 次重启后总控制步数精确为 <code>N = (P<sub>K</sub> + δK) + (T − P<sub>K</sub>) = T + δK</code>。当固定间隔 <code>s</code> 重启时，<code>K = ⌈(T − s)/(s − δ)⌉</code>，由此给出极紧的上下界：</p>
+            <div class="tvs-eq-box" style="margin:6px 0 0;">(T − δ)·s / (s − δ) &nbsp;≤&nbsp; N &nbsp;≤&nbsp; T·s / (s − δ) &nbsp;&nbsp;（平滑模型 Ñ = T·s / (s − δ<sub>eff</sub>) 预测 s=30 误差为 0.0 步！） ∎</div>
+          </div>
+
+          <button type="button" class="tvs-proof-toggle" id="btnProof2" aria-expanded="false">▸ 展开数学证明 2 · Proposition 2（为什么块对齐能在噪声下精确恢复真实滞后 δ？）</button>
+          <div id="panelProof2" class="tvs-proof-panel" hidden>
+            <p style="margin:0 0 6px;">定义两项量度：<code>η = max<sub>j</sub> ‖Ā<sub>new</sub>[j] − Ā<sub>cur</sub>[i−δ+j]‖₂</code>（同计划两次预测的最大偏差），以及 <code>γ = min<sub>σ≠δ</sub> (1/h<sub>σ</sub>) ∑ ‖Ā<sub>cur</sub>[i−δ+j] − Ā<sub>cur</sub>[i−σ+j]‖₂</code>（当前块自身错位时的最小自区分度）。</p>
+            <p style="margin:0;">在真移位 <code>σ = δ</code> 处，平均距离 <code>D(δ) ≤ η</code>，故 <code>r<sub>plan</sub> ≤ η / u</code> 保持很小；而在任意错误移位 <code>σ ≠ δ</code> 处，由三角不等式有 <code>D(σ) ≥ γ − η</code>。只要预测噪声满足 <strong><code>η &lt; γ / 2</code></strong>，必有 <code>D(δ) ≤ η &lt; γ − η ≤ D(σ)</code>，从而严格保证 <strong><code><span class="hat">δ</span> = δ</code></strong>。 ∎</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== §3 DUAL-ALIGNMENT MICROSCOPE ==================== -->
+      <section id="sec-algo" class="tvs-chapter">
+        <h2 class="tvs-h2">§3 核心算法解剖台：手把手拨动「双对齐显微镜」（Fig. 4 &amp; Alg. 1）</h2>
+        <p class="tvs-prose tvs-hide-still">
+          在真实机器人上，滞后 <code>δ</code> 随负载、刚度和推理抖动实时变化，且场景随时可能突变。<code>ChunkResume</code> 每次查询仅做两件事（Python 单核仅 <strong>0.15 ms</strong>，占 30 Hz 帧时间不到 0.5%）：
+          ① 用<strong>块对齐（Eq. 2）</strong>把 <code>A<sub>new</sub></code> 在 <code>A<sub>cur</sub></code> 上滑动找最小残差，同时测出重复步数 <code><span class="hat">δ</span></code> 与计划变化量 <code>r<sub>plan</sub></code>；
+          ② 用<strong>跟踪对齐（Eq. 3）</strong>比对最近 10 步臂部指令与实测关节角，测出跟踪滞后 <code><span class="hat">λ</span></code> 与负载失跟残差 <code>r<sub>track</sub></code>。
+          <strong>试着亲手拖动下方移位滑块 σ，把新块滑到最佳重合点，同时切换 4 种现场工况看右侧伪代码实时决策：</strong>
+        </p>
+
+        <div class="tvs-lab-box">
+          <!-- Scenario Selector (reproduces Fig. 4 & all 4 Eq. 4 branches!) -->
+          <div class="tvs-hide-still" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+            <button type="button" class="tvs-chip" data-sc="plan_change" aria-pressed="true">场景 A · Fig.4 计划突变 (r<sub>plan</sub>=8.43 &gt; 6)</button>
+            <button type="button" class="tvs-chip" data-sc="same_plan">场景 B · 同计划平稳推进 (r<sub>plan</sub>=1.8 &lt; 6)</button>
+            <button type="button" class="tvs-chip" data-sc="track_loss">场景 C · 抬重锅失跟 (r<sub>track</sub>=0.078 &gt; 0.07)</button>
+            <button type="button" class="tvs-chip" data-sc="run_out">场景 D · 当前块耗尽 (H−i=6 &lt; s=10)</button>
+          </div>
+
+          <div class="tvs-grid-algo" style="display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,1fr);gap:18px;align-items:start;">
+            <!-- Left: Interactive Shift Alignment Microscope -->
+            <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+                <span style="font-size:12.5px;font-weight:600;color:var(--tvs-ink-strong);">块对齐显微镜 · 手动拖动移位 σ 找 D(σ) 谷底</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span id="sigmaVal" class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:12px;color:var(--tvs-accent-ink);font-weight:600;">σ = 5 (最佳 <span class="hat">δ</span> = 5)</span>
+                  <button type="button" class="tvs-chip tvs-hide-still" id="btnSnapOpt" style="padding:2px 8px;font-size:11px;">自动对齐谷底</button>
+                </div>
               </div>
-              <div id="dScrubber" class="tvs-scrubber" aria-label="推理延迟步数">
-                <div class="tvs-scrubber-track"><div class="tvs-scrubber-fill"></div></div>
-                <div class="tvs-scrubber-thumb"></div>
+
+              <div class="tvs-hide-still">
+                <div id="sigmaScrubber" class="tvs-scrubber" aria-label="手动调节块对齐移位 σ">
+                  <div class="tvs-scrubber-track"><div class="tvs-scrubber-fill"></div></div>
+                  <div class="tvs-scrubber-thumb"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10.5px;font-family:var(--tvs-font-mono);color:var(--tvs-subtle);">
+                  <span>σ = −3（超前）</span><span>σ = 0（重启）</span><span>σ = +5</span><span>σ = +12</span>
+                </div>
+              </div>
+
+              <!-- Visual 1: Sliding A_new over A_cur + Visual 2: D(sigma) Cost Valley -->
+              <svg id="alignSvg" viewBox="0 0 480 226" style="width:100%;height:auto;display:block;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);"></svg>
+
+              <!-- Tracking Alignment Live Readout Bar -->
+              <div style="padding:10px 12px;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);font-size:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
+                <span><strong>跟踪对齐 (Eq. 3)：</strong>估计滞后 <code id="trLambda"><span class="hat">λ</span> = 4</code> · 残差 <code id="trRes">r<sub>track</sub> = 0.030 rad</code></span>
+                <span id="trBadge" style="font-family:var(--tvs-font-mono);color:var(--tvs-accent-ink);">正常跟踪 (≤ 0.07 rad)</span>
               </div>
             </div>
-          </div>
 
-          <div class="tvs-hide-still" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
-            <div style="display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--tvs-muted);">
-              <span>查询间隔 s：</span>
-              <button type="button" class="tvs-tab" data-s="10" aria-pressed="true" style="padding:3px 9px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">s=10</button>
-              <button type="button" class="tvs-tab" data-s="15" aria-pressed="false" style="padding:3px 9px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">s=15</button>
-              <button type="button" class="tvs-tab" data-s="30" aria-pressed="false" style="padding:3px 9px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">s=30</button>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="tvs-tab" id="btnNaive" aria-pressed="false" style="padding:4px 10px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">Restart (j=0)</button>
-              <button type="button" class="tvs-tab" id="btnRtc" aria-pressed="false" style="padding:4px 10px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">仅 RTC (j=d)</button>
-              <button type="button" class="tvs-tab" id="btnResume" aria-pressed="true" style="padding:4px 10px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">ChunkResume (j=d+ℓ)</button>
-            </div>
-          </div>
+            <!-- Right: Live Highlighted Algorithm 1 (Eq. 4 Decision Tree) -->
+            <div style="border-radius:8px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);padding:14px;display:flex;flex-direction:column;gap:8px;">
+              <div style="font-size:11.5px;font-family:var(--tvs-font-mono);color:var(--tvs-subtle);border-bottom:1px solid var(--tvs-hairline);padding-bottom:6px;">
+                ALGORITHM 1 · 实时命中的决策分支
+              </div>
+              <div id="algBr1" class="tvs-alg-row">
+                <strong>1. if H − i &lt; s</strong> <span style="opacity:0.75;">(running out)</span><br/>
+                <code>switch → j = clip(<span class="hat">δ</span>, 0, J)</code>
+              </div>
+              <div id="algBr2" class="tvs-alg-row">
+                <strong>2. else if r<sub>track</sub> &gt; ε (0.07)</strong> <span style="opacity:0.75;">(tracking loss)</span><br/>
+                <code>switch → j = clip(<span class="hat">δ</span>, 0, <span class="hat">λ</span> + 1)</code>
+              </div>
+              <div id="algBr3" class="tvs-alg-row">
+                <strong>3. else if r<sub>plan</sub> &gt; c (6.0)</strong> <span style="opacity:0.75;">(plan change)</span><br/>
+                <code>switch → j = clip(<span class="hat">δ</span>, 0, J)</code>
+              </div>
+              <div id="algBr4" class="tvs-alg-row">
+                <strong>4. else</strong> <span style="opacity:0.75;">(same plan &amp; tracking ok)</span><br/>
+                <code>keep A<sub>cur</sub>[i]（丢弃冗余新块）</code>
+              </div>
 
-          <svg id="chunkSvg" viewBox="0 0 560 156" style="width:100%;height:auto;display:block;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);"></svg>
-
-          <!-- Real Paper Metrics Strip -->
-          <div class="cr-metrics" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;">
-            <div style="padding:9px 11px;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);">
-              <div style="font-size:11px;color:var(--tvs-muted);">理论总步数（上限 523）</div>
-              <div id="mSteps" class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:18px;margin-top:2px;color:var(--tvs-accent-ink);">408 步</div>
-              <div id="mVerdict" style="font-size:11px;color:var(--tvs-subtle);">步数预算内完成</div>
-            </div>
-            <div style="padding:9px 11px;border-radius:6px;background:var(--tvs-surface-alt);box-shadow:0 0 0 1px var(--tvs-hairline);">
-              <div style="font-size:11px;color:var(--tvs-accent-ink);">DuoBench ACT / π₀.₅ 总成功</div>
-              <div class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:18px;font-weight:600;margin-top:2px;color:var(--tvs-accent-ink);">79 / 55</div>
-              <div style="font-size:11px;color:var(--tvs-muted);">短周期基线仅 43 / 37 (共 250 局)</div>
-            </div>
-            <div style="padding:9px 11px;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);">
-              <div style="font-size:11px;color:var(--tvs-muted);">真机 π₀.₅ + RTC 提速</div>
-              <div class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:18px;margin-top:2px;color:var(--tvs-ink-strong);">−2.1s / −1.7s</div>
-              <div style="font-size:11px;color:var(--tvs-subtle);">滞后 1.6→0.4 步 · 算法 0.15ms</div>
+              <div id="algOutput" style="margin-top:4px;padding:10px 11px;border-radius:6px;background:var(--tvs-surface-alt);font-size:12px;line-height:1.55;color:var(--tvs-ink-strong);"></div>
             </div>
           </div>
         </div>
+      </section>
 
-        <!-- 4-Branch Decision Contract (Eq. 4) -->
-        <div style="border-top:1px solid var(--tvs-hairline);padding-top:14px;">
-          <div style="font-size:12.5px;font-weight:600;color:var(--tvs-ink-strong);margin-bottom:8px;">Algorithm 1 · 每次查询的 4 分支切换与续接契约（默认 w=10, J=15, c=6, ε=0.07 rad）</div>
-          <div class="cr-rules" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:12.5px;color:var(--tvs-muted);">
-            <div style="padding:10px 12px;border-radius:6px;background:var(--tvs-surface);">
-              <strong style="color:var(--tvs-ink-strong);">1. 当前块耗尽（H−i &lt; s）</strong><br/>切至 A<sub>new</sub>，从 <code>j = clip(δ̂, 0, J)</code> 续接
+      <!-- ==================== §4 COMBINING WITH RTC ==================== -->
+      <section id="sec-rtc" class="tvs-chapter tvs-still-hide-chapter">
+        <h2 class="tvs-h2">§4 与 RTC 合体深拆：为什么单用 RTC 切块 12 步后依然退步？（Fig. 7 &amp; App. F）</h2>
+        <p class="tvs-prose">
+          很多人会问：“我已经上了 Real-Time Chunking (RTC)，还需要 ChunkResume 吗？”
+          真机 30 Hz <code>π<sub>0.5</sub></code>（推理耗时 ~180 ms，<code>d ≈ 5–6</code> 步）实测给出了惊人答案：
+          <strong>RTC 的采样引导只在切块瞬间强行把新块拉齐到旧块（落后仅 0.4 步），但前 6 步引导权重消退后，滞后观测里的旧进度会立刻“反扑”，切块 12 步后新块又退回到落后 1.6 步！</strong>
+        </p>
+
+        <div class="tvs-lab-box">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <strong style="font-size:13px;color:var(--tvs-accent-ink);">真机 Fig. 7 滞后演化曲线 · 切块后第 k 步新块落后旧块的步数（30 局 ABBA 均值）</strong>
+            <div class="tvs-hide-still" style="display:flex;gap:6px;">
+              <button type="button" class="tvs-chip" data-rtc-task="cube" aria-pressed="true">静态抓 4 方块</button>
+              <button type="button" class="tvs-chip" data-rtc-task="turn">28s 旋转转盘（动态）</button>
             </div>
-            <div style="padding:10px 12px;border-radius:6px;background:var(--tvs-surface);">
-              <strong style="color:var(--tvs-secondary-ink);">2. 重载失跟（r<sub>track</sub> &gt; ε）</strong><br/>切至 A<sub>new</sub>，但上限锁死 <code>j ≤ λ̂+1</code> 防跳过纠偏
+          </div>
+
+          <svg id="rtcSvg" viewBox="0 0 640 205" style="width:100%;height:auto;display:block;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);"></svg>
+
+          <div style="margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-size:12.5px;color:var(--tvs-muted);" class="tvs-grid-2">
+            <div>
+              <strong style="color:var(--tvs-ink-strong);">为什么合体版必须关掉 r<sub>plan</sub> 过滤？</strong>
+              因为 RTC 引导会主动把 <code>A<sub>new</sub></code> 拉向 <code>A<sub>cur</sub></code>，使 <code>r<sub>plan</sub></code> 失去检测计划突变的能力；因此 <code>ChunkResume + RTC</code> 每次查询都像 RTC 一样切块，只做一件事：<strong>把引导目标与续接下标同步前移至 <code>d + σ</code></strong>。
             </div>
-            <div style="padding:10px 12px;border-radius:6px;background:var(--tvs-surface);">
-              <strong style="color:var(--tvs-accent-ink);">3. 计划突变（r<sub>plan</sub> &gt; c）</strong><br/>目标移动或重抓，切至 A<sub>new</sub> 并从 <code>δ̂</code> 续接
-            </div>
-            <div style="padding:10px 12px;border-radius:6px;background:var(--tvs-surface);">
-              <strong style="color:var(--tvs-ink-strong);">4. 同计划正常跟踪</strong><br/>丢弃冗余 A<sub>new</sub>，保持执行当前块 A<sub>cur</sub>[i]
+            <div>
+              <strong style="color:var(--tvs-accent-ink);">真机如何在线估计 σ（Appendix F 巧思）？</strong>
+              切块后<strong>刻意跳过前 6 步 RTC 引导区</strong>，对后续 9 步（<code>k=6..15</code>）做块对齐测出真实残余退步；跳过静止窗（路径长 <code>&lt; 3°</code>），取最近 3 次有效估计的中位数并裁剪到 <code>[0, 6]</code>。
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Quiet Right Marginalia -->
-      <aside style="padding-left:18px;border-left:1px solid var(--tvs-hairline);display:flex;flex-direction:column;gap:14px;">
-        <div>
-          <div style="font-size:11px;font-family:var(--tvs-font-mono);color:var(--tvs-subtle);margin-bottom:5px;">关键洞察 · MARGINALIA</div>
-          <div id="mTitle" style="font-size:13.5px;font-weight:600;color:var(--tvs-accent-ink);margin-bottom:5px;"></div>
-          <p id="mBody" class="tvs-marginalia-body" style="margin:0;font-size:12.5px;line-height:1.72;color:var(--tvs-muted);"></p>
-        </div>
-        <div class="tvs-hide-still" style="display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="tvs-tab" data-marginalia="cam" aria-pressed="true" style="padding:3px 8px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-surface);color:var(--tvs-ink);font-size:11px;cursor:pointer;">视觉携带滞后</button>
-          <button type="button" class="tvs-tab" data-marginalia="rtc" aria-pressed="false" style="padding:3px 8px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-surface);color:var(--tvs-ink);font-size:11px;cursor:pointer;">+RTC 偏移 d+σ</button>
-          <button type="button" class="tvs-tab" data-marginalia="delta" aria-pressed="false" style="padding:3px 8px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-surface);color:var(--tvs-ink);font-size:11px;cursor:pointer;">Delta 落地避坑</button>
-        </div>
+      <!-- ==================== §5 FULL BENCHMARK EXPLORER ==================== -->
+      <section id="sec-exp" class="tvs-chapter">
+        <h2 class="tvs-h2">§5 全量实证数据交互看板（100% 论文原始表格与消融数据）</h2>
+        <p class="tvs-prose tvs-hide-still">
+          在 DuoBench（5 项双臂任务 × 50 测试种子）、ALOHA（200 种子跨基准）、异步推理（<code>d=3, 6</code>）、30 Hz 真机 ABBA 对照和场景突移测试中，逐项拆解 ChunkResume 究竟赢在哪、又在哪些地方边界收窄：
+        </p>
 
-        <div style="padding-top:12px;border-top:1px solid var(--tvs-hairline);font-family:var(--tvs-font-mono);font-size:11px;color:var(--tvs-muted);line-height:1.7;">
-          <div style="color:var(--tvs-ink-strong);margin-bottom:3px;">核心实验速查：</div>
-          <div>• ALOHA ACT(s=10): 9 → 156/200</div>
-          <div>• ALOHA π₀(s=10): 115 → 143/200</div>
-          <div>• 真机方块: 28.0s → 25.9s (p&lt;1e-3)</div>
-          <div>• 真机转盘: 25.0s → 23.3s (p&lt;1e-3)</div>
-          <div>• 场景突变响应: 5–15 步 (vs 95)</div>
-        </div>
-      </aside>
-    </section>
+        <div class="tvs-lab-box">
+          <!-- 5 Evidence Tabs -->
+          <div class="tvs-hide-still" style="display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px;border-bottom:1px solid var(--tvs-hairline);margin-bottom:14px;">
+            <button type="button" class="tvs-chip" data-exp-tab="duobench" aria-pressed="true">1. DuoBench 9 方法总榜 (Table 3)</button>
+            <button type="button" class="tvs-chip" data-exp-tab="aloha">2. ALOHA 跨基准崩塌与恢复 (Table 5)</button>
+            <button type="button" class="tvs-chip" data-exp-tab="ablation">3. 消融与阈值敏感度 (Fig.8 &amp; T7)</button>
+            <button type="button" class="tvs-chip" data-exp-tab="real">4. 异步推理与真机 ABBA (T4 &amp; T6)</button>
+            <button type="button" class="tvs-chip" data-exp-tab="scene">5. 场景突移响应速度 (Fig. 10)</button>
+          </div>
 
-    <style>
-      code { font-family: var(--tvs-font-mono); font-size: 0.9em; color: var(--tvs-ink-strong); }
-      [data-theme="academic_sage"] .tvs-mode-btn[aria-pressed="true"] { background: var(--tvs-bg) !important; box-shadow: 0 0 0 1px var(--tvs-hairline); font-weight: 600; }
-      [data-theme="academic_sage"] .tvs-tab[aria-pressed="true"] { background: var(--tvs-accent-soft) !important; border-color: var(--tvs-accent) !important; color: var(--tvs-accent-ink) !important; font-weight: 600; }
-      @media (max-width: 780px) {
-        #tvs-content { grid-template-columns: 1fr !important; }
-        #tvs-content aside { border-left: 0 !important; padding-left: 0 !important; border-top: 1px solid var(--tvs-hairline); padding-top: 14px; }
-      }
-      @media (max-width: 620px) {
-        .cr-metrics, .cr-rules { grid-template-columns: 1fr !important; }
-      }
-    </style>
-  </main>
+          <div id="expPanel"></div>
+        </div>
+      </section>
+
+      <!-- ==================== §6 CRITICAL ENGINEERING AUDIT ==================== -->
+      <section id="sec-critique" class="tvs-chapter tvs-still-hide-chapter">
+        <h2 class="tvs-h2">§6 批判性工程深审：落地到 openpi / 真机控制核必避的 5 个隐坑</h2>
+        <p class="tvs-prose">
+          论文极其诚实（Section 5 &amp; Appendix E 主动暴露了边界条件）。如果要把 <code>ChunkResume</code> 写进你自己的 Rust / Python VLA 推理底座，下面 5 个工程陷阱必须提前封堵（点击任意条展开具体实现方案）：
+        </p>
+
+        <div id="critiqueList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+    </main>
+  </div>
+
+  <style>
+    code {
+      font-family: var(--tvs-font-mono);
+      font-size: 0.9em;
+      background: var(--tvs-surface);
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: var(--tvs-ink-strong);
+    }
+    .hat {
+      position: relative;
+      display: inline-block;
+      padding-top: 0.14em;
+    }
+    .hat::after {
+      content: '^';
+      position: absolute;
+      left: 50%;
+      top: -0.44em;
+      transform: translateX(-50%) scaleX(0.95);
+      font-size: 0.72em;
+      line-height: 1;
+      font-weight: 600;
+      pointer-events: none;
+    }
+    .tvs-essay-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+      display: grid;
+      grid-template-columns: 205px minmax(0, 1fr);
+      gap: 36px;
+      align-items: start;
+    }
+    .tvs-toc {
+      position: sticky;
+      top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 16px;
+      border-right: 1px solid var(--tvs-hairline);
+    }
+    .tvs-toc-link {
+      font-size: 12.5px;
+      color: var(--tvs-muted);
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border-left: 2px solid transparent;
+      transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
+    }
+    .tvs-toc-link:hover { color: var(--tvs-ink-strong); background: var(--tvs-surface); }
+    .tvs-toc-link.active {
+      color: var(--tvs-accent-ink);
+      background: var(--tvs-accent-soft);
+      border-left-color: var(--tvs-accent);
+      font-weight: 600;
+    }
+    .tvs-essay-main { min-width: 0; }
+    .tvs-chapter { margin-bottom: 42px; scroll-margin-top: 20px; }
+    .tvs-h2 {
+      font-family: var(--tvs-font-display);
+      font-size: 21px;
+      font-weight: 400;
+      color: var(--tvs-ink-strong);
+      margin: 0 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--tvs-hairline);
+    }
+    .tvs-prose {
+      font-size: 14.5px;
+      line-height: 1.78;
+      color: var(--tvs-ink);
+      max-width: 72ch;
+      margin: 0 0 14px;
+    }
+    .tvs-eq-box {
+      padding: 12px 16px;
+      margin: 10px 0 14px;
+      border-radius: 6px;
+      background: var(--tvs-surface);
+      border-left: 2px solid var(--tvs-accent);
+      font-family: var(--tvs-font-mono);
+      font-size: 13px;
+      color: var(--tvs-ink-strong);
+      overflow-x: auto;
+    }
+    .tvs-lab-box {
+      padding: 18px 20px;
+      border-radius: 10px;
+      background: var(--tvs-surface);
+      box-shadow: 0 0 0 1px var(--tvs-hairline);
+    }
+    .tvs-chip {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--tvs-hairline);
+      background: var(--tvs-bg);
+      color: var(--tvs-ink);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
+    }
+    .tvs-chip[aria-pressed="true"] {
+      background: var(--tvs-accent-soft);
+      border-color: var(--tvs-accent);
+      color: var(--tvs-accent-ink);
+      font-weight: 600;
+    }
+    .tvs-action-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--tvs-secondary);
+      background: var(--tvs-bg);
+      color: var(--tvs-secondary-ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 160ms ease-out, color 160ms ease-out;
+    }
+    .tvs-action-btn:hover { background: var(--tvs-surface-alt); }
+    .tvs-action-sage {
+      border-color: var(--tvs-accent);
+      color: var(--tvs-accent-ink);
+      background: var(--tvs-accent-soft);
+    }
+    .tvs-mode-btn[aria-pressed="true"] {
+      background: var(--tvs-accent-soft) !important;
+      border-color: var(--tvs-accent) !important;
+      color: var(--tvs-accent-ink) !important;
+      font-weight: 600;
+    }
+    .tvs-alg-row {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--tvs-muted);
+      border-left: 2px solid transparent;
+      transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+    }
+    .tvs-alg-row.hit {
+      background: var(--tvs-accent-soft);
+      border-left-color: var(--tvs-accent);
+      color: var(--tvs-ink-strong);
+    }
+    .tvs-alg-row.hit-warn {
+      background: rgba(179, 137, 118, 0.16);
+      border-left-color: var(--tvs-secondary);
+      color: var(--tvs-ink-strong);
+    }
+    .tvs-proof-toggle {
+      text-align: left;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--tvs-hairline);
+      background: var(--tvs-surface);
+      color: var(--tvs-ink-strong);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tvs-proof-panel {
+      padding: 14px 16px;
+      border-radius: 0 0 8px 8px;
+      background: var(--tvs-bg);
+      border: 1px solid var(--tvs-hairline);
+      border-top: 0;
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--tvs-ink);
+    }
+    .tvs-bar-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .tvs-bar-table th {
+      text-align: left;
+      padding: 7px 8px;
+      border-top: 1.5px solid var(--tvs-ink-strong);
+      border-bottom: 1px solid var(--tvs-hairline);
+      color: var(--tvs-muted);
+      font-weight: 600;
+    }
+    .tvs-bar-table td { padding: 7px 8px; border-bottom: 1px solid var(--tvs-hairline); }
+    .tvs-bar-table tr.best-row { background: var(--tvs-accent-soft); font-weight: 600; }
+
+    /* ?export=still captures a clean, compact 2x summary of Header + §1 + §3 + §5 (<300 KB) */
+    html.tvs-still .tvs-essay-shell { grid-template-columns: 1fr !important; max-width: 1000px; padding: 16px 20px 20px; }
+    html.tvs-still .tvs-still-hide-chapter { display: none !important; }
+    html.tvs-still header { padding-bottom: 14px !important; margin-bottom: 18px !important; }
+    html.tvs-still .tvs-chapter { margin-bottom: 18px; }
+    html.tvs-still .tvs-h2 { font-size: 18.5px; margin-bottom: 8px; padding-bottom: 6px; }
+    html.tvs-still .tvs-prose { font-size: 13.2px; line-height: 1.62; margin-bottom: 10px; max-width: 82ch; }
+    html.tvs-still .tvs-eq-box { padding: 8px 12px; margin: 6px 0 10px; font-size: 12.2px; }
+    html.tvs-still .tvs-lab-box { padding: 12px 15px; }
+    html.tvs-still .tvs-bar-table th,
+    html.tvs-still .tvs-bar-table td { padding: 5px 7px; font-size: 12px; }
+
+    @media (max-width: 920px) {
+      .tvs-essay-shell { grid-template-columns: 1fr !important; padding: 20px 16px 40px; }
+      .tvs-toc { display: none !important; }
+      .tvs-mobile-mode { display: inline-flex !important; }
+    }
+    @media (max-width: 720px) {
+      .tvs-grid-4, .tvs-grid-2, .tvs-grid-pd, .tvs-grid-algo { grid-template-columns: 1fr !important; }
+    }
+  </style>
   <script>
 /* Taste Visual Studio — Zero-Dependency Reusable Interactive Primitives (window.TVS) */
 (function (global) {
@@ -616,11 +1007,13 @@ body[data-theme="academic_sage"] {
     }).join('');
 
     if (probeEl) {
+      const totalVal = rows.reduce(function (acc, item) { return acc + item.sp.ms; }, 0);
+      const metricWord = (u === 'ms' || u === 's') ? '耗时' : '占比统计';
       const show = function (idx) {
         const r = rows[idx];
         if (!r) return;
-        const pct = Math.round((r.sp.ms / Math.max(1, cursor)) * 100);
-        probeEl.textContent = r.sp.label + ' · 耗时 ' + r.sp.ms + ' ' + u + '（相对占比 ' + pct + '%）' + (r.sp.note ? ' — ' + r.sp.note : '');
+        const pct = Math.round((r.sp.ms / Math.max(1, totalVal)) * 100);
+        probeEl.textContent = r.sp.label + ' · ' + metricWord + ' ' + r.sp.ms + ' ' + u + '（占 ' + pct + '%）' + (r.sp.note ? ' — ' + r.sp.note : '');
       };
       containerEl.querySelectorAll('[data-wf-idx]').forEach(function (el) {
         const idx = Number(el.getAttribute('data-wf-idx'));
@@ -636,87 +1029,629 @@ body[data-theme="academic_sage"] {
   global.TVS = TVS;
 })(window);
 
-    TVS.initStillMode();
+    const isStill = TVS.initStillMode();
     TVS.bindModeToggle('body[data-theme]');
 
-    const marg = TVS.bindMarginalia({
-      cam: {
-        title: '反证实验：换无滞后关节输入仍无效',
-        body: '论文 Section 4.8.2 将 ACT 输入关节态替换为无滞后历史指令重训，倒退中位数几乎未变（4 步 / 负重 12 步）——因 RGB 相机画面仍拍到物理滞后的机械臂，必须在执行层对齐跳过。'
-      },
-      rtc: {
-        title: 'ChunkResume + RTC：越过引导区估 σ',
-        body: '真机 30Hz 下单用 RTC 在切块时仅滞后 0.4 步，但 12 步后引导褪去回落至 1.6 步；合体版将引导目标与续接下标前移至 d+σ，在线取切块 6 步后对齐的中位数 σ∈[0,6]，将滞后压至 0.4–0.5 步。'
-      },
-      delta: {
-        title: 'Delta 动作空间与灵巧手落地注意',
-        body: 'ChunkResume 原文面向绝对关节位置；若是 openpi Chunk-Relative Delta 动作需先还原至统一绝对坐标系再算 Eq.2；且强接触手部稳态预紧角不可纳入 r_track，跟踪对齐应只用臂部关节。'
+    // ==================== READING PROGRESS & TOC SPY ====================
+    const tocLinks = Array.from(document.querySelectorAll('.tvs-toc-link'));
+    const sections = tocLinks.map(a => document.getElementById(a.getAttribute('data-sec'))).filter(Boolean);
+    function updateScrollSpy() {
+      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, (window.scrollY / docH) * 100));
+      const bar = document.getElementById('readProgress');
+      if (bar) bar.style.width = pct.toFixed(1) + '%';
+      let current = sections[0]?.id || 'sec-intro';
+      for (const s of sections) {
+        if (s.getBoundingClientRect().top <= 120) current = s.id;
       }
-    }, document.getElementById('mTitle'), document.getElementById('mBody'));
-    marg.activate('cam');
+      tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('data-sec') === current));
+    }
+    window.addEventListener('scroll', updateScrollSpy, { passive: true });
+    updateScrollSpy();
 
-    const st = { ell: 4, d: 3, s: 10, mode: 'resume' }; // mode: 'naive' | 'rtc' | 'resume'
+    // ==================== §1 LIVE PD ACTUATOR PHYSICS (EQ. 5) ====================
+    const GAINS = {
+      default: { kp: 100, kv: 10, label: '1×kp (ℓ≈3.0步)' },
+      half:    { kp: 50,  kv: 10, label: '0.5×kp (ℓ≈5.5步)' },
+      double:  { kp: 200, kv: 10, label: '2×kp (ℓ≈1.5步)' },
+      both2x:  { kp: 200, kv: 20, label: '2×kp & 2×kv (ℓ仍≈3.0步)' }
+    };
+    const pd = {
+      gainKey: 'default',
+      heavyLoad: false,
+      running: !isStill,
+      tStep: 0,
+      planPos: 0.15,
+      qCmd: 0.15,
+      qObs: 0.15,
+      qdObs: 0,
+      vel: 0.032, // rad per 30Hz step
+      history: [],
+      markers: [],
+      lastEvent: '虚线目标 q_cmd 牵引绿臂 q_obs 前进，匀速期水平间距即滞后 ℓ。'
+    };
 
-    function renderDiagram() {
-      const T = 400;
-      const limit = 523;
-      const totalDelta = st.ell + st.d;
-      const residualLag = st.mode === 'naive' ? totalDelta : (st.mode === 'rtc' ? st.ell : Math.max(0.2, st.ell * 0.08));
-      const effDenom = Math.max(1.5, st.s - residualLag);
-      const estSteps = Math.round(T * (st.s / effDenom));
-      const overLimit = estSteps > limit;
+    function stepPdOnce() {
+      const g = GAINS[pd.gainKey];
+      const dt = 1 / 30;
+      const subSteps = 6;
+      const h = dt / subSteps;
+      const m = 0.08;
+      const tauL = pd.heavyLoad ? 6.5 : 0.0;
 
-      document.getElementById('valEll').textContent = 'ℓ = ' + st.ell + ' 步';
-      document.getElementById('valD').textContent = 'd = ' + st.d + ' 步';
-      document.getElementById('lagReadout').textContent =
-        'δ = ℓ(' + st.ell + ') + d(' + st.d + ') = ' + totalDelta + ' 步 · s = ' + st.s;
+      // Advance ideal ramp plan gently back and forth inside [0.15, 1.35] rad
+      pd.planPos += pd.vel;
+      if (pd.planPos > 1.35) { pd.planPos = 1.35; pd.vel = -Math.abs(pd.vel); }
+      if (pd.planPos < 0.15) { pd.planPos = 0.15; pd.vel = Math.abs(pd.vel); }
+      pd.qCmd = pd.planPos;
 
-      document.getElementById('mSteps').textContent = estSteps + ' 步';
-      document.getElementById('mSteps').style.color = overLimit ? 'var(--tvs-secondary-ink)' : 'var(--tvs-accent-ink)';
-      document.getElementById('mVerdict').textContent = overLimit
-        ? '超出 523 步上限（进度倒退致超时）'
-        : '剩余余量 +' + (limit - estSteps) + ' 步（高效完成）';
-
-      document.getElementById('btnNaive').setAttribute('aria-pressed', st.mode === 'naive' ? 'true' : 'false');
-      document.getElementById('btnRtc').setAttribute('aria-pressed', st.mode === 'rtc' ? 'true' : 'false');
-      document.getElementById('btnResume').setAttribute('aria-pressed', st.mode === 'resume' ? 'true' : 'false');
-      document.querySelectorAll('[data-s]').forEach(function (b) {
-        b.setAttribute('aria-pressed', Number(b.getAttribute('data-s')) === st.s ? 'true' : 'false');
-      });
-
-      const dipNaive = Math.min(34, totalDelta * 3.8);
-      const dipRtc = Math.min(26, st.ell * 3.8);
-      const naivePath = 'M 32,126 L 190,82 L 190,' + (82 + dipNaive).toFixed(1) + ' L 370,62 L 370,' + (62 + dipNaive).toFixed(1) + ' L 528,44';
-      const rtcPath = 'M 32,126 L 190,82 L 190,' + (82 + dipRtc).toFixed(1) + ' L 370,56 L 370,' + (56 + dipRtc).toFixed(1) + ' L 528,36';
-      const resumePath = 'M 32,126 C 145,92 260,64 370,46 C 430,36 480,30 528,24';
-
-      document.getElementById('chunkSvg').innerHTML =
-        '<line x1="190" y1="22" x2="190" y2="132" stroke="var(--tvs-hairline)" stroke-dasharray="4 3"/>' +
-        '<line x1="370" y1="22" x2="370" y2="132" stroke="var(--tvs-hairline)" stroke-dasharray="4 3"/>' +
-        '<text x="190" y="16" text-anchor="middle" font-size="9.5" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">切块 #1 (s=' + st.s + ')</text>' +
-        '<text x="370" y="16" text-anchor="middle" font-size="9.5" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">切块 #2</text>' +
-        '<path d="' + naivePath + '" fill="none" stroke="var(--tvs-secondary)" stroke-width="' + (st.mode === 'naive' ? '2.3' : '1.3') + '" stroke-dasharray="' + (st.mode === 'naive' ? '0' : '4 3') + '" opacity="' + (st.mode === 'naive' ? '1' : '0.65') + '"/>' +
-        '<path d="' + rtcPath + '" fill="none" stroke="var(--tvs-subtle)" stroke-width="' + (st.mode === 'rtc' ? '2.2' : '1.2') + '" stroke-dasharray="' + (st.mode === 'rtc' ? '0' : '2 3') + '" opacity="' + (st.mode === 'rtc' ? '1' : '0.7') + '"/>' +
-        '<path d="' + resumePath + '" fill="none" stroke="var(--tvs-accent-ink)" stroke-width="' + (st.mode === 'resume' ? '2.4' : '1.3') + '" opacity="' + (st.mode === 'resume' ? '1' : '0.5') + '"/>' +
-        '<text x="32" y="147" font-size="10" fill="var(--tvs-secondary-ink)" font-family="var(--tvs-font-body)">陶线: Restart 退回 ℓ+d · 灰线: 仅 RTC 仍退 ℓ</text>' +
-        '<text x="528" y="147" text-anchor="end" font-size="10" fill="var(--tvs-accent-ink)" font-family="var(--tvs-font-body)">绿线: ChunkResume 跳过 δ 连续推进</text>';
+      for (let k = 0; k < subSteps; k++) {
+        const acc = (g.kp * (pd.qCmd - pd.qObs) - g.kv * pd.qdObs - tauL) / m;
+        pd.qdObs += acc * h;
+        pd.qObs += pd.qdObs * h;
+      }
+      pd.tStep += 1;
+      pd.history.push({ t: pd.tStep, cmd: pd.qCmd, obs: pd.qObs, speedRatio: Math.min(1.4, Math.abs(pd.qdObs) / (Math.abs(pd.vel) * 30)) });
+      if (pd.history.length > 75) pd.history.shift();
+      pd.markers = pd.markers.filter(mk => pd.tStep - mk.t < 74);
     }
 
-    TVS.bindScrubber(document.getElementById('lagScrubber'), {
-      min: 0, max: 6, step: 1, value: 4,
-      onChange: function (v) { st.ell = v; renderDiagram(); }
+    function resetPd(prefillRestart) {
+      pd.tStep = 0; pd.planPos = 0.22; pd.qCmd = 0.22; pd.qObs = 0.22; pd.qdObs = 0; pd.vel = 0.024;
+      pd.history = []; pd.markers = [];
+      for (let i = 0; i < 42; i++) {
+        stepPdOnce();
+        if (prefillRestart && i === 24) {
+          // Inject one clean Restart event in the middle so initial/still view immediately shows the drop!
+          pd.planPos = pd.qObs;
+          pd.markers.push({ t: pd.tStep, kind: 'restart' });
+          pd.lastEvent = '⚡ 切块 Restart：新块从滞后 q_obs 重启，指令倒退，机械臂速度瞬间骤降！';
+        }
+      }
+    }
+
+    function renderPdViews() {
+      const g = GAINS[pd.gainKey];
+      const theoLagSteps = (g.kv / g.kp) * 30;
+      const errRad = Math.abs(pd.qCmd - pd.qObs);
+      const lastH = pd.history[pd.history.length - 1] || { speedRatio: 1 };
+      document.getElementById('pdStats').textContent =
+        '理论滞后 ℓ = ' + theoLagSteps.toFixed(1) + ' 步 · 当前 Δq = ' + errRad.toFixed(3) + ' rad' + (pd.heavyLoad ? ' · 负重 τ_L 开启' : '');
+      document.getElementById('pdSpeedTag').textContent = '瞬时跟踪速度 ' + Math.round(lastH.speedRatio * 100) + '%';
+      document.getElementById('armEventNote').textContent = pd.lastEvent;
+
+      // 1) 2D Arm Joint SVG
+      const ox = 46, oy = 128, L = 98;
+      const aCmd = -pd.qCmd; // angle upward
+      const aObs = -pd.qObs;
+      const cx = ox + L * Math.cos(aCmd), cy = oy + L * Math.sin(aCmd);
+      const bx = ox + L * Math.cos(aObs), by = oy + L * Math.sin(aObs);
+      document.getElementById('armSvg').innerHTML =
+        '<path d="M ' + (ox + 68) + ',' + oy + ' A 68 68 0 0 0 ' + (ox + 68 * Math.cos(-1.4)) + ',' + (oy + 68 * Math.sin(-1.4)) + '" fill="none" stroke="var(--tvs-hairline)" stroke-dasharray="3 3"/>' +
+        '<line x1="' + ox + '" y1="' + oy + '" x2="' + cx.toFixed(1) + '" y2="' + cy.toFixed(1) + '" stroke="var(--tvs-secondary)" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 4" opacity="0.85"/>' +
+        '<line x1="' + ox + '" y1="' + oy + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '" stroke="var(--tvs-accent-ink)" stroke-width="7" stroke-linecap="round"/>' +
+        '<circle cx="' + ox + '" cy="' + oy + '" r="8" fill="var(--tvs-surface)" stroke="var(--tvs-ink-strong)" stroke-width="2"/>' +
+        '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.5" fill="var(--tvs-secondary)"/>' +
+        '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="5" fill="var(--tvs-accent)"/>' +
+        '<text x="12" y="18" font-size="10" fill="var(--tvs-secondary-ink)" font-family="var(--tvs-font-mono)">-- q_cmd ' + pd.qCmd.toFixed(2) + '</text>' +
+        '<text x="12" y="33" font-size="10" fill="var(--tvs-accent-ink)" font-family="var(--tvs-font-mono)">— q_obs ' + pd.qObs.toFixed(2) + '</text>';
+
+      // 2) Scrolling Oscilloscope Wave
+      const w = 460, h = 155;
+      const ptsCmd = [], ptsObs = [];
+      const n = pd.history.length;
+      const t0 = n ? pd.history[0].t : 0;
+      pd.history.forEach((pt, idx) => {
+        const x = 18 + (idx / 74) * (w - 30);
+        const yCmd = h - 22 - ((pt.cmd - 0.05) / 1.45) * (h - 40);
+        const yObs = h - 22 - ((pt.obs - 0.05) / 1.45) * (h - 40);
+        ptsCmd.push((idx === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + yCmd.toFixed(1));
+        ptsObs.push((idx === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + yObs.toFixed(1));
+      });
+      const mkSvg = pd.markers.map(mk => {
+        const idx = mk.t - t0;
+        if (idx < 0 || idx >= n) return '';
+        const x = 18 + (idx / 74) * (w - 30);
+        const col = mk.kind === 'restart' ? 'var(--tvs-secondary)' : 'var(--tvs-accent)';
+        return '<line x1="' + x.toFixed(1) + '" y1="16" x2="' + x.toFixed(1) + '" y2="' + (h - 20) + '" stroke="' + col + '" stroke-dasharray="3 2"/>' +
+               '<text x="' + (x + 4).toFixed(1) + '" y="26" font-size="9.5" fill="' + col + '" font-family="var(--tvs-font-mono)">' + (mk.kind === 'restart' ? 'RESTART 倒退!' : 'RESUME 无损') + '</text>';
+      }).join('');
+
+      // Draw a crisp horizontal lag-gap indicator near the right end of the wave
+      let lagCueSvg = '';
+      if (n >= 12) {
+        const refIdx = n - 4;
+        const refPt = pd.history[refIdx];
+        const yRef = h - 22 - ((refPt.obs - 0.05) / 1.45) * (h - 40);
+        const xObs = 18 + (refIdx / 74) * (w - 30);
+        const lagPx = Math.max(10, (theoLagSteps / 74) * (w - 30));
+        const xCmd = Math.max(24, xObs - lagPx);
+        lagCueSvg =
+          '<line x1="' + xCmd.toFixed(1) + '" y1="' + yRef.toFixed(1) + '" x2="' + xObs.toFixed(1) + '" y2="' + yRef.toFixed(1) + '" stroke="var(--tvs-ink-strong)" stroke-width="1.3"/>' +
+          '<circle cx="' + xCmd.toFixed(1) + '" cy="' + yRef.toFixed(1) + '" r="2.3" fill="var(--tvs-secondary)"/>' +
+          '<circle cx="' + xObs.toFixed(1) + '" cy="' + yRef.toFixed(1) + '" r="2.3" fill="var(--tvs-accent-ink)"/>' +
+          '<text x="' + (xObs + 6).toFixed(1) + '" y="' + (yRef + 3).toFixed(1) + '" font-size="9.5" fill="var(--tvs-ink-strong)" font-family="var(--tvs-font-mono)">← ℓ≈' + theoLagSteps.toFixed(1) + '步</text>';
+      }
+
+      document.getElementById('pdWaveSvg').innerHTML =
+        '<line x1="18" y1="' + (h - 20) + '" x2="' + (w - 10) + '" y2="' + (h - 20) + '" stroke="var(--tvs-hairline)"/>' +
+        mkSvg +
+        '<path d="' + ptsCmd.join(' ') + '" fill="none" stroke="var(--tvs-secondary)" stroke-width="2" stroke-dasharray="5 3"/>' +
+        '<path d="' + ptsObs.join(' ') + '" fill="none" stroke="var(--tvs-accent-ink)" stroke-width="2.3"/>' +
+        lagCueSvg +
+        '<text x="20" y="' + (h - 6) + '" font-size="9.5" fill="var(--tvs-secondary-ink)" font-family="var(--tvs-font-mono)">-- 指令 q_cmd(t)</text>' +
+        '<text x="140" y="' + (h - 6) + '" font-size="9.5" fill="var(--tvs-accent-ink)" font-family="var(--tvs-font-mono)">— 实测 q_obs(t)（水平落后 ℓ 步）</text>';
+    }
+
+    document.querySelectorAll('[data-gain]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        pd.gainKey = btn.getAttribute('data-gain');
+        document.querySelectorAll('[data-gain]').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        pd.lastEvent = '切换增益：' + GAINS[pd.gainKey].label + '。观察两条曲线水平间距变化！';
+        renderPdViews();
+      });
     });
-    TVS.bindScrubber(document.getElementById('dScrubber'), {
-      min: 0, max: 6, step: 1, value: 3,
-      onChange: function (v) { st.d = v; renderDiagram(); }
+    document.getElementById('btnLoad').addEventListener('click', function () {
+      pd.heavyLoad = !pd.heavyLoad;
+      this.setAttribute('aria-pressed', pd.heavyLoad ? 'true' : 'false');
+      this.textContent = '模拟抬重锅 τ_L: ' + (pd.heavyLoad ? '开' : '关');
+      pd.lastEvent = pd.heavyLoad ? '开启重负载 τ_L：稳态角度残差拉大，机械臂明显拖后！' : '卸除重负载 τ_L：恢复轻载匀速跟踪。';
+      renderPdViews();
     });
-    document.getElementById('btnNaive').addEventListener('click', function () { st.mode = 'naive'; renderDiagram(); });
-    document.getElementById('btnRtc').addEventListener('click', function () { st.mode = 'rtc'; renderDiagram(); });
-    document.getElementById('btnResume').addEventListener('click', function () { st.mode = 'resume'; renderDiagram(); });
-    document.querySelectorAll('[data-s]').forEach(function (b) {
-      b.addEventListener('click', function () { st.s = Number(b.getAttribute('data-s')); renderDiagram(); });
+    document.getElementById('btnPdRestart').addEventListener('click', () => {
+      pd.planPos = pd.qObs; // Restart chunk from lagging observed state!
+      pd.markers.push({ t: pd.tStep, kind: 'restart' });
+      pd.lastEvent = '⚡ Restart：新块从滞后的 q_obs 重启，q_cmd 向后跌落，驱动力矩归零导致顿挫失速！';
+      renderPdViews();
     });
-    renderDiagram();
+    document.getElementById('btnPdResume').addEventListener('click', () => {
+      // ChunkResume skips repeated actions so planPos continues smoothly at current qCmd!
+      pd.markers.push({ t: pd.tStep, kind: 'resume' });
+      pd.lastEvent = '✓ ChunkResume：跳过前 ℓ 步已下发指令，从匹配当前 q_cmd 处无缝续接，零顿挫！';
+      renderPdViews();
+    });
+    document.getElementById('btnPdToggle').addEventListener('click', function () {
+      pd.running = !pd.running;
+      this.textContent = pd.running ? '⏸ 暂停仿真' : '▶ 继续仿真';
+    });
+    document.getElementById('btnPdReset').addEventListener('click', () => { resetPd(false); renderPdViews(); });
+
+    resetPd(true);
+    renderPdViews();
+
+    let lastTick = 0;
+    function animLoop(ts) {
+      if (pd.running && ts - lastTick > 75) {
+        stepPdOnce();
+        renderPdViews();
+        lastTick = ts;
+      }
+      if (race.playing && ts - race.lastTs > 45) {
+        advanceRace(4);
+        race.lastTs = ts;
+      }
+      requestAnimationFrame(animLoop);
+    }
+
+    // ==================== §2 THREE-LANE PLAYABLE RACE ====================
+    const race = {
+      playing: false, lastTs: 0,
+      t: 0, deadline: 523, targetT: 400, delta: 4,
+      matMovedAt: null,
+      // progress p in [0..400], doneStep, failedByMat, regrCount
+      short:  { p: 0, done: null, regr: 0, react: null },
+      long:   { p: 0, done: null, regr: 0, react: null, missedMat: false },
+      resume: { p: 0, done: null, regr: 0, react: null }
+    };
+
+    function resetRace() {
+      race.playing = false; race.t = 0; race.matMovedAt = null;
+      race.short  = { p: 0, done: null, regr: 0, react: null };
+      race.long   = { p: 0, done: null, regr: 0, react: null, missedMat: false };
+      race.resume = { p: 0, done: null, regr: 0, react: null };
+      document.getElementById('btnRacePlay').textContent = '▶ 播放赛跑';
+      document.getElementById('btnMoveMat').disabled = false;
+      renderRace();
+    }
+
+    function advanceRace(steps) {
+      for (let k = 0; k < steps; k++) {
+        if (race.t >= 640) { race.playing = false; break; }
+        race.t += 1;
+        // 1) Short horizon s=10 Restart: loses 4 steps every 10 steps!
+        if (race.short.done === null) {
+          if (race.t > 1 && race.t % 10 === 0) {
+            race.short.p = Math.max(0, race.short.p - race.delta);
+            race.short.regr += race.delta;
+          } else {
+            race.short.p += 1;
+          }
+          if (race.short.p >= race.targetT) race.short.done = race.t;
+        }
+        // 2) Long horizon s=100: loses 4 steps only every 100 steps, BUT slow to react to mat move!
+        if (race.long.done === null) {
+          if (race.t > 1 && race.t % 100 === 0) {
+            race.long.p = Math.max(0, race.long.p - race.delta);
+            race.long.regr += race.delta;
+            if (race.matMovedAt !== null && race.long.react === null) {
+              race.long.react = race.t - race.matMovedAt;
+            }
+          } else {
+            race.long.p += 1;
+          }
+          if (race.long.p >= race.targetT) {
+            race.long.done = race.t;
+            if (race.matMovedAt !== null && race.long.react === null) race.long.missedMat = true;
+          }
+        }
+        // 3) ChunkResume (s=10): skips repeated prefix (~0.4 step residual only on switch) + reacts in 10 steps on mat move!
+        if (race.resume.done === null) {
+          if (race.matMovedAt !== null && race.resume.react === null && race.t - race.matMovedAt >= 10) {
+            race.resume.react = race.t - race.matMovedAt;
+            race.resume.p = Math.max(0, race.resume.p - 8); // quick replan detour to moved mat
+          } else {
+            race.resume.p += (race.t % 25 === 0 ? 0.5 : 1.0);
+          }
+          if (race.resume.p >= race.targetT) race.resume.done = race.t;
+        }
+      }
+      if (race.t >= 640 || (race.short.done && race.long.done && race.resume.done)) {
+        race.playing = false;
+        document.getElementById('btnRacePlay').textContent = '▶ 重播赛跑';
+      }
+      renderRace();
+    }
+
+    function renderRace() {
+      document.getElementById('raceClock').textContent = '控制步 t = ' + race.t + ' / ' + race.deadline + (race.matMovedAt ? ' · 📦 垫子已于 t=' + race.matMovedAt + ' 移动!' : '');
+      const xStart = 164, xEnd = 602, span = xEnd - xStart;
+      const lanes = [
+        { y: 46,  name: '短周期 Restart (s=10)', obj: race.short, col: 'var(--tvs-secondary)',
+          badge: race.short.done ? (race.short.done > race.deadline ? '超时失败 (' + race.short.done + '步)' : '完成 ' + race.short.done + '步') : '已倒退 −' + race.short.regr + '步' },
+        { y: 108, name: '长周期 Restart (s=100)', obj: race.long, col: 'var(--tvs-subtle)',
+          badge: race.long.missedMat ? '未察觉移垫·放偏失败!' : (race.long.done ? '完成 ' + race.long.done + '步' + (race.long.react ? ' (反应+' + race.long.react + '步)' : '') : '静态快 · 响应迟钝') },
+        { y: 170, name: 'ChunkResume (s=10 续接)', obj: race.resume, col: 'var(--tvs-accent-ink)',
+          badge: race.resume.done ? '✓ ' + race.resume.done + '步过线' + (race.resume.react ? ' · ' + race.resume.react + '步纠偏!' : '') : (race.resume.react ? '✓ ' + race.resume.react + '步极速纠偏' : '跳过重复步一路推进') }
+      ];
+
+      const deadlineMark = race.t > race.deadline
+        ? '<text x="590" y="18" text-anchor="end" font-size="10.5" fill="var(--tvs-secondary-ink)" font-family="var(--tvs-font-mono)">⚠ 已超过 523 步上限！</text>'
+        : '<text x="590" y="18" text-anchor="end" font-size="10.5" fill="var(--tvs-muted)" font-family="var(--tvs-font-mono)">终点线 T=400 (时限 523 步)</text>';
+
+      document.getElementById('raceSvg').innerHTML =
+        deadlineMark +
+        '<line x1="' + xEnd + '" y1="24" x2="' + xEnd + '" y2="196" stroke="var(--tvs-accent)" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+        lanes.map(ln => {
+          const frac = Math.min(1, ln.obj.p / race.targetT);
+          const cx = xStart + frac * span;
+          return (
+            '<text x="14" y="' + (ln.y + 4) + '" font-size="11.5" fill="var(--tvs-ink-strong)" font-family="var(--tvs-font-body)">' + ln.name + '</text>' +
+            '<rect x="' + xStart + '" y="' + (ln.y - 7) + '" width="' + span + '" height="14" rx="7" fill="var(--tvs-surface)"/>' +
+            '<rect x="' + xStart + '" y="' + (ln.y - 7) + '" width="' + Math.max(4, frac * span).toFixed(1) + '" height="14" rx="7" fill="' + ln.col + '" opacity="0.72"/>' +
+            '<circle cx="' + cx.toFixed(1) + '" cy="' + ln.y + '" r="6" fill="' + ln.col + '"/>' +
+            '<text x="' + xStart + '" y="' + (ln.y + 22) + '" font-size="10.5" fill="var(--tvs-muted)" font-family="var(--tvs-font-mono)">进度 ' + Math.round(ln.obj.p) + '/400 · ' + ln.badge + '</text>'
+          );
+        }).join('');
+    }
+
+    document.getElementById('btnRacePlay').addEventListener('click', function () {
+      if (race.t >= 640 || (race.short.done && race.long.done && race.resume.done)) resetRace();
+      race.playing = !race.playing;
+      this.textContent = race.playing ? '⏸ 暂停赛跑' : '▶ 继续赛跑';
+    });
+    document.getElementById('btnRaceStep').addEventListener('click', () => { race.playing = false; advanceRace(20); });
+    document.getElementById('btnMoveMat').addEventListener('click', function () {
+      if (race.t < 20) advanceRace(180);
+      race.matMovedAt = race.t;
+      this.disabled = true;
+      document.getElementById('raceSummary').textContent =
+        '📦 t=' + race.t + ' 时目标垫子突然右移 20 cm！ChunkResume 仅用 ~10 步即检测到 r_plan > 6 切块纠偏；而长周期 s=100 须等到下一个整百步才能察觉（若已临近终点则直接放偏失败）！';
+      renderRace();
+    });
+    document.getElementById('btnRaceReset').addEventListener('click', resetRace);
+    resetRace();
+    // Start Alive: pre-advance to t=310 so the divergence is immediately legible on arrival!
+    advanceRace(310);
+    document.getElementById('btnRacePlay').textContent = '▶ 继续冲刺到终点';
+
+    TVS.bindDrawer(document.getElementById('btnProof1'), document.getElementById('panelProof1'), '▾ 收起数学证明 1（Proposition 1 & Corollary 1）', '▸ 展开数学证明 1 · Proposition 1 & Corollary 1（总块滞后 δ = ℓ + d 与上下界 Eq. 8）');
+    TVS.bindDrawer(document.getElementById('btnProof2'), document.getElementById('panelProof2'), '▾ 收起数学证明 2（Proposition 2 误差界）', '▸ 展开数学证明 2 · Proposition 2（为什么块对齐能在噪声下精确恢复真实滞后 δ？）');
+
+    // ==================== §3 DUAL-ALIGNMENT MICROSCOPE ====================
+    const SCENARIOS = {
+      plan_change: { rem: 60, optShift: 5, rPlan: 8.43, lam: 4, rTrack: 0.030, branch: 3, note: '论文 Fig.4 真实案例：残差 r_plan=8.43 > c=6 检出计划变化，触发切块并跳过前 5 步重复动作，直接执行 A_new[5]！' },
+      same_plan:   { rem: 60, optShift: 4, rPlan: 1.82, lam: 3, rTrack: 0.018, branch: 4, note: '同计划且正常跟踪（r_plan=1.82 ≤ 6, r_track=0.018 ≤ 0.07）：丢弃冗余新块，继续执行 A_cur[i] 避免多余切块。' },
+      track_loss:  { rem: 50, optShift: 8, rPlan: 4.10, lam: 3, rTrack: 0.078, branch: 2, note: '抬重锅触发负载失跟（r_track=0.078 > 0.07）：立即切换，但续接下标截断至 min(<span class="hat">δ</span>=8, <span class="hat">λ</span>+1=4) = 4，避免跳过发力纠偏！' },
+      run_out:     { rem: 6,  optShift: 4, rPlan: 1.40, lam: 3, rTrack: 0.020, branch: 1, note: '当前块仅剩 6 步（< s=10）即将耗尽：强制切到新块，跳过 4 步重复动作从 A_new[4] 无缝续接。' }
+    };
+    const alg = { scKey: 'plan_change', sigma: 5 };
+    let sigmaCtrl = null;
+
+    function costAtSigma(sc, s) {
+      const base = sc.rPlan;
+      const dist = Math.abs(s - sc.optShift);
+      return +(base + 1.65 * Math.pow(dist, 1.35)).toFixed(2);
+    }
+
+    function renderAlgo() {
+      const sc = SCENARIOS[alg.scKey];
+      const curCost = costAtSigma(sc, alg.sigma);
+      document.getElementById('sigmaVal').innerHTML = '当前试探 σ = ' + alg.sigma + '（谷底 <span class="hat">δ</span> = ' + sc.optShift + ' · D/u = ' + curCost.toFixed(2) + '）';
+      document.getElementById('trLambda').innerHTML = '<span class="hat">λ</span> = ' + sc.lam;
+      document.getElementById('trRes').textContent = 'r_track = ' + sc.rTrack.toFixed(3) + ' rad';
+      const loss = sc.rTrack > 0.07;
+      document.getElementById('trBadge').textContent = loss ? '⚠ 负载失跟 (> 0.07 rad)' : '✓ 正常跟踪 (≤ 0.07 rad)';
+      document.getElementById('trBadge').style.color = loss ? 'var(--tvs-secondary-ink)' : 'var(--tvs-accent-ink)';
+
+      // Highlight active branch in Algorithm 1
+      [1, 2, 3, 4].forEach(b => {
+        const el = document.getElementById('algBr' + b);
+        el.classList.remove('hit', 'hit-warn');
+        if (b === sc.branch) el.classList.add(b === 2 ? 'hit-warn' : 'hit');
+      });
+      const resumeJ = sc.branch === 2 ? Math.min(sc.optShift, sc.lam + 1) : sc.optShift;
+      const actionTxt = sc.branch === 4 ? '输出指令：保持 A_cur[i]' : '输出指令：切换并执行 A_new[' + resumeJ + ']';
+      document.getElementById('algOutput').innerHTML = '<strong>' + actionTxt + '</strong><br/>' + sc.note;
+
+      // Draw Sliding Chunks (top) + D(sigma) Cost Curve (bottom) — generous breathing room, zero overlap
+      const w = 480;
+      const curNodes = [];
+      for (let idx = 0; idx < 16; idx++) {
+        const x = 34 + idx * 27;
+        const y = 40 + Math.sin(idx * 0.42) * 10;
+        const isPast = idx < 6;
+        curNodes.push('<circle cx="' + x + '" cy="' + y.toFixed(1) + '" r="4.5" fill="' + (isPast ? 'var(--tvs-hairline)' : 'var(--tvs-accent)') + '"/>');
+      }
+      const newNodes = [];
+      const offsetX = (6 - alg.sigma) * 27;
+      for (let j = 0; j < 8; j++) {
+        const x = 34 + offsetX + j * 27;
+        if (x < 16 || x > w - 16) continue;
+        const planShift = sc.branch === 3 ? (j * 1.4) : 0;
+        const y = 72 + Math.sin((6 - sc.optShift + j) * 0.42) * 10 - planShift;
+        newNodes.push('<rect x="' + (x - 4) + '" y="' + (y - 4).toFixed(1) + '" width="8" height="8" rx="1.5" fill="var(--tvs-secondary)" opacity="0.9"/>');
+      }
+
+      // Cost curve for sigma = -3 .. 12 inside y=[134..202]
+      const curvePts = [];
+      let optX = 0, optY = 0, curX = 0, curY = 0;
+      for (let s = -3; s <= 12; s++) {
+        const c = costAtSigma(sc, s);
+        const x = 34 + ((s + 3) / 15) * (w - 68);
+        const y = 202 - Math.min(64, (c / 28) * 62);
+        curvePts.push((s === -3 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1));
+        if (s === sc.optShift) { optX = x; optY = y; }
+        if (s === alg.sigma) { curX = x; curY = y; }
+      }
+      const threshY = 202 - (6 / 28) * 62;
+      const lblY = optY > 158 ? (optY - 14) : (optY + 17);
+
+      document.getElementById('alignSvg').innerHTML =
+        '<text x="16" y="17" font-size="10" fill="var(--tvs-muted)" font-family="var(--tvs-font-mono)">上排圆点 A_cur (灰已执/绿待执) · 下排方块 A_new (移位 σ=' + alg.sigma + ')</text>' +
+        curNodes.join('') + newNodes.join('') +
+        '<line x1="18" y1="98" x2="462" y2="98" stroke="var(--tvs-hairline)"/>' +
+        '<text x="16" y="115" font-size="10" fill="var(--tvs-muted)" font-family="var(--tvs-font-mono)">对齐残差曲线 D(σ)/u（虚线 = 阈值 c = 6.0）</text>' +
+        '<line x1="30" y1="' + threshY.toFixed(1) + '" x2="450" y2="' + threshY.toFixed(1) + '" stroke="var(--tvs-secondary)" stroke-dasharray="3 3" opacity="0.72"/>' +
+        '<path d="' + curvePts.join(' ') + '" fill="none" stroke="var(--tvs-accent-ink)" stroke-width="2.1"/>' +
+        '<circle cx="' + optX.toFixed(1) + '" cy="' + optY.toFixed(1) + '" r="4.5" fill="var(--tvs-accent)"/>' +
+        '<circle cx="' + curX.toFixed(1) + '" cy="' + curY.toFixed(1) + '" r="6.5" fill="none" stroke="var(--tvs-secondary)" stroke-width="2"/>' +
+        '<rect x="' + (optX - 66).toFixed(1) + '" y="' + (lblY - 10).toFixed(1) + '" width="132" height="14" rx="3" fill="var(--tvs-bg)" opacity="0.92"/>' +
+        '<text x="' + optX.toFixed(1) + '" y="' + lblY.toFixed(1) + '" text-anchor="middle" font-size="9.5" fill="var(--tvs-accent-ink)" font-family="var(--tvs-font-mono)">谷底 σ*=' + sc.optShift + ' (r=' + sc.rPlan + ')</text>' +
+        '<text x="34" y="217" font-size="9" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">σ=-3</text>' +
+        '<text x="' + (34 + (3 / 15) * (w - 68)).toFixed(1) + '" y="217" text-anchor="middle" font-size="9" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">σ=0</text>' +
+        '<text x="446" y="217" text-anchor="end" font-size="9" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">σ=+12</text>';
+    }
+
+    sigmaCtrl = TVS.bindScrubber(document.getElementById('sigmaScrubber'), {
+      min: -3, max: 12, step: 1, value: 5,
+      onChange: v => { alg.sigma = v; renderAlgo(); }
+    });
+    document.querySelectorAll('[data-sc]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        alg.scKey = btn.getAttribute('data-sc');
+        alg.sigma = SCENARIOS[alg.scKey].optShift;
+        if (sigmaCtrl) sigmaCtrl.setValue(alg.sigma);
+        document.querySelectorAll('[data-sc]').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        renderAlgo();
+      });
+    });
+    document.getElementById('btnSnapOpt').addEventListener('click', () => {
+      alg.sigma = SCENARIOS[alg.scKey].optShift;
+      if (sigmaCtrl) sigmaCtrl.setValue(alg.sigma);
+      renderAlgo();
+    });
+    renderAlgo();
+
+    // ==================== §4 RTC + CHUNKRESUME CURVE (FIG. 7) ====================
+    const RTC_DATA = {
+      cube: {
+        label: '静态抓 4 方块（30 局 ABBA）· 完成时间 28.0s → 25.9s (−2.1s, 遥操均值 27.1s)',
+        rtc:  [0.4, 0.5, 0.7, 0.9, 1.15, 1.35, 1.48, 1.56, 1.60, 1.62],
+        ours: [0.0, 0.05, 0.12, 0.18, 0.25, 0.30, 0.34, 0.37, 0.40, 0.40]
+      },
+      turn: {
+        label: '28s 旋转转盘抓动态方块（30 局 ABBA）· 完成时间 25.0s → 23.3s (−1.7s, 遥操均值 24.2s)',
+        rtc:  [0.4, 0.52, 0.72, 0.95, 1.20, 1.38, 1.50, 1.56, 1.60, 1.61],
+        ours: [0.0, 0.08, 0.15, 0.24, 0.32, 0.39, 0.44, 0.47, 0.50, 0.51]
+      }
+    };
+    function renderRtc(taskKey) {
+      const d = RTC_DATA[taskKey];
+      const ks = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18];
+      const toX = k => 58 + (k / 18) * 552;
+      const toY = v => 158 - (v / 2.0) * 108;
+      const pRtc = ks.map((k, i) => (i === 0 ? 'M' : 'L') + toX(k).toFixed(1) + ',' + toY(d.rtc[i]).toFixed(1)).join(' ');
+      const pOurs = ks.map((k, i) => (i === 0 ? 'M' : 'L') + toX(k).toFixed(1) + ',' + toY(d.ours[i]).toFixed(1)).join(' ');
+      const x6 = toX(6), x15 = toX(15), x12 = toX(12);
+      const yGrid = [0.0, 0.8, 1.6].map(v =>
+        '<line x1="58" y1="' + toY(v).toFixed(1) + '" x2="610" y2="' + toY(v).toFixed(1) + '" stroke="var(--tvs-hairline)" stroke-dasharray="' + (v === 0 ? 'none' : '2 3') + '" opacity="0.7"/>' +
+        '<text x="50" y="' + (toY(v) + 3.5).toFixed(1) + '" text-anchor="end" font-size="9" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">' + v.toFixed(1) + '</text>'
+      ).join('');
+      const xTicks = [0, 6, 12, 15, 18].map(k =>
+        '<text x="' + toX(k).toFixed(1) + '" y="172" text-anchor="middle" font-size="9" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">k=' + k + '</text>'
+      ).join('');
+
+      document.getElementById('rtcSvg').innerHTML =
+        '<rect x="58" y="24" width="' + (x6 - 58).toFixed(1) + '" height="134" fill="var(--tvs-surface)" opacity="0.7"/>' +
+        '<rect x="' + x6.toFixed(1) + '" y="24" width="' + (x15 - x6).toFixed(1) + '" height="134" fill="var(--tvs-accent-soft)" opacity="0.45"/>' +
+        '<text x="' + ((58 + x6) / 2).toFixed(1) + '" y="39" text-anchor="middle" font-size="9.5" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">前 6 步 RTC 引导区</text>' +
+        '<text x="' + ((x6 + x15) / 2).toFixed(1) + '" y="39" text-anchor="middle" font-size="9.5" fill="var(--tvs-accent-ink)" font-family="var(--tvs-font-mono)">Appendix F 在线估 σ 对齐窗 (k=6..15)</text>' +
+        yGrid + xTicks +
+        '<line x1="' + x12.toFixed(1) + '" y1="48" x2="' + x12.toFixed(1) + '" y2="158" stroke="var(--tvs-hairline)" stroke-dasharray="3 3"/>' +
+        '<path d="' + pRtc + '" fill="none" stroke="var(--tvs-secondary)" stroke-width="2.4"/>' +
+        '<path d="' + pOurs + '" fill="none" stroke="var(--tvs-accent-ink)" stroke-width="2.6"/>' +
+        '<circle cx="' + x12.toFixed(1) + '" cy="' + toY(d.rtc[6]).toFixed(1) + '" r="4" fill="var(--tvs-secondary)"/>' +
+        '<circle cx="' + x12.toFixed(1) + '" cy="' + toY(d.ours[6]).toFixed(1) + '" r="4" fill="var(--tvs-accent-ink)"/>' +
+        '<text x="' + (x12 + 8).toFixed(1) + '" y="' + (toY(d.rtc[6]) - 13).toFixed(1) + '" font-size="10.5" fill="var(--tvs-secondary-ink)" font-family="var(--tvs-font-mono)">单用 RTC: 落后 ' + d.rtc[8].toFixed(1) + ' 步</text>' +
+        '<text x="' + (x12 + 8).toFixed(1) + '" y="' + (toY(d.ours[6]) - 13).toFixed(1) + '" font-size="10.5" fill="var(--tvs-accent-ink)" font-family="var(--tvs-font-mono)">Ours+RTC: 仅 ' + d.ours[8].toFixed(1) + ' 步 (p&lt;1e-5)</text>' +
+        '<text x="58" y="193" font-size="10.5" fill="var(--tvs-muted)" font-family="var(--tvs-font-body)">' + d.label + '</text>';
+    }
+    document.querySelectorAll('[data-rtc-task]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-rtc-task]').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        renderRtc(btn.getAttribute('data-rtc-task'));
+      });
+    });
+    renderRtc('cube');
+
+    // ==================== §5 FULL BENCHMARK EXPLORER ====================
+    let duoPolicy = 'act';
+    function renderExpTab(tabKey) {
+      const host = document.getElementById('expPanel');
+      if (tabKey === 'duobench') {
+        const rows = duoPolicy === 'act' ? [
+          ['ChunkResume (ours)', 33, 16, 6, 5, 19, 79, '67', '总榜第一（全基线 95% CI > 0）', true],
+          ['Mid horizon (s=30)', 27, 8, 6, 7, 14, 62, '24', '次优定长（Δ=+17）', false],
+          ['PACE (adaptive)',    28, 4, 4, 5, 15, 56, '48', '最优自适应基线（Δ=+23）', false],
+          ['Long horizon (s=100)',13, 9, 8, 9, 15, 54, '8', 'carry_pot 崩至 13/50', false],
+          ['AAC / TDHD / ChunkTrust', 25, 2, 6, 8, 10, 51, '14–33', '切块仍从 j=0 重启', false],
+          ['Short horizon (s=10)',27, 0, 1, 5, 10, 43, '75', 'transfer_gate 惨败 0/50!', false]
+        ] : [
+          ['ChunkResume (ours)', 19, 11, 5, 15, 5, 55, '49', '总榜第一（与 s=15 同频查询）', true],
+          ['ChunkTrust (adaptive)',22, 9, 2, 12, 4, 49, '24', '次优自适应基线（Δ=+6）', false],
+          ['Long horizon (s=50)', 13, 11, 4, 13, 6, 47, '15', 'carry_pot 掉至 13/50', false],
+          ['Mid horizon (s=30)',  17, 8, 5, 12, 4, 46, '25', '中庸折中（Δ=+9）', false],
+          ['AutoHorizon / PACE',  22, 1, 1, 13, 3, 40, '48–52', 'gate/cube 严重掉点', false],
+          ['Short horizon (s=15)',23, 0, 1, 9, 4, 37, '50', 'transfer_gate 惨败 0/50!', false],
+          ['TDHD / DVAC / AAC',   16, 0, 0, 4, 0, 20, '32–84', '频繁重启严重拖慢超时', false]
+        ];
+        const maxSum = duoPolicy === 'act' ? 85 : 65;
+        host.innerHTML =
+          '<div class="tvs-hide-still" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">' +
+          '<span style="font-size:12.5px;color:var(--tvs-muted);">5 任务 × 50 测试种子（总计 250 局，限时内成功数）</span>' +
+          '<div style="display:flex;gap:6px;">' +
+          '<button type="button" class="tvs-chip" onclick="window.__setDuo(\'act\')" aria-pressed="' + (duoPolicy==='act') + '">ACT (H=100)</button>' +
+          '<button type="button" class="tvs-chip" onclick="window.__setDuo(\'pi05\')" aria-pressed="' + (duoPolicy==='pi05') + '">π₀.₅ (H=50)</button>' +
+          '</div></div>' +
+          '<div style="overflow-x:auto;"><table class="tvs-bar-table"><thead><tr><th>方法</th><th>carry</th><th>gate</th><th>cube</th><th>hinge</th><th>spring</th><th>总成功 /250</th><th>Q/ep</th><th>核心归因</th></tr></thead><tbody>' +
+          rows.map(r => '<tr class="' + (r[9] ? 'best-row' : '') + '"><td>' + r[0] + '</td><td class="tvs-tnum">' + r[1] + '</td><td class="tvs-tnum">' + r[2] + '</td><td class="tvs-tnum">' + r[3] + '</td><td class="tvs-tnum">' + r[4] + '</td><td class="tvs-tnum">' + r[5] + '</td><td class="tvs-tnum">' + r[6] + ' <span style="display:inline-block;height:6px;width:' + Math.round((r[6]/maxSum)*64) + 'px;background:' + (r[9] ? 'var(--tvs-accent)' : 'var(--tvs-secondary)') + ';border-radius:3px;vertical-align:middle;margin-left:4px;"></span></td><td class="tvs-tnum">' + r[7] + '</td><td style="font-size:11.5px;color:var(--tvs-muted);">' + r[8] + '</td></tr>').join('') +
+          '</tbody></table></div>';
+      } else if (tabKey === 'aloha') {
+        const rows = [
+          ['ACT · Transfer Cube (全块=160)', 's=50', 141, 159, '+18'],
+          ['ACT · Transfer Cube (全块=160)', 's=20', 126, 155, '+29'],
+          ['ACT · Transfer Cube (全块=160)', 's=10', 9,   156, '+147'],
+          ['ACT · Transfer Cube (全块=160)', 's=5',  3,   151, '+148'],
+          ['ACT · Insertion (全块=36)',      's=10', 0,   29,  '+29'],
+          ['π₀ · Transfer Cube (全块=152)',  's=10 (官方默认!)', 115, 143, '+28'],
+          ['π₀ · Transfer Cube (全块=152)',  's=5',  93,  134, '+41']
+        ];
+        host.innerHTML =
+          '<p style="margin:0 0 10px;font-size:12.5px;color:var(--tvs-muted);">Table 5（200 种子，400 步上限）：甚至 π₀ 官方示例默认的 <code>s=10</code> 重启也会掉 37 局！ACT 受损更惨（160→9）的直接原因：ACT 新块倒退比例高达 <strong>70%（中位 5 步）</strong>，而 π₀ 为 <strong>54%（中位 2 步）</strong>。</p>' +
+          '<div style="overflow-x:auto;"><table class="tvs-bar-table"><thead><tr><th>基准与模型</th><th>执行间隔 s</th><th>Restart 成功 /200</th><th>ChunkResume /200</th><th>净增益 Δ</th></tr></thead><tbody>' +
+          rows.map(r => '<tr class="' + (r[4]==='+147' || r[4]==='+28' ? 'best-row' : '') + '"><td>' + r[0] + '</td><td class="tvs-tnum">' + r[1] + '</td><td class="tvs-tnum">' + r[2] + '</td><td class="tvs-tnum">' + r[3] + '</td><td class="tvs-tnum" style="color:var(--tvs-accent-ink);font-weight:600;">' + r[4] + '</td></tr>').join('') +
+          '</tbody></table></div>';
+      } else if (tabKey === 'ablation') {
+        host.innerHTML =
+          '<div class="tvs-grid-2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">' +
+          '<div><strong style="font-size:13px;color:var(--tvs-ink-strong);">组件消融（Fig. 8 · 300 局确认集）</strong>' +
+          '<table class="tvs-bar-table" style="margin-top:8px;"><thead><tr><th>配置增量</th><th>ACT /300</th><th>π₀.₅ /300</th></tr></thead><tbody>' +
+          '<tr><td>仅 Restart (基线)</td><td class="tvs-tnum">42</td><td class="tvs-tnum">51</td></tr>' +
+          '<tr><td>+ Resuming（跳过 <span class="hat">δ</span>）</td><td class="tvs-tnum">90 (+48)</td><td class="tvs-tnum">68 (+17)</td></tr>' +
+          '<tr><td>+ r_track 负载截断</td><td class="tvs-tnum">94 (+4)</td><td class="tvs-tnum">74 (+6)</td></tr>' +
+          '<tr class="best-row"><td>+ r_plan 保留同计划（完整版）</td><td class="tvs-tnum">118 (+24)</td><td class="tvs-tnum">84 (+10)</td></tr>' +
+          '</tbody></table>' +
+          '<p style="font-size:12px;color:var(--tvs-muted);margin:8px 0 0;"><strong>关键洞察：</strong>r_plan 在确定性 ACT 上砍掉 <strong>54%</strong> 切块，但在随机采样的 π₀.₅ 上仅砍掉 <strong>18%</strong>（因为采样噪声自然拉大块间距离）。</p></div>' +
+          '<div><strong style="font-size:13px;color:var(--tvs-ink-strong);">阈值敏感度（Table 7 · 150 局测试集）</strong>' +
+          '<table class="tvs-bar-table" style="margin-top:8px;"><thead><tr><th>参数微调</th><th>ACT /150</th><th>π₀.₅ /150</th></tr></thead><tbody>' +
+          '<tr><td>ε = 0.05 rad</td><td class="tvs-tnum">57</td><td class="tvs-tnum">37</td></tr>' +
+          '<tr class="best-row"><td>默认 (ε=0.07, c=6)</td><td class="tvs-tnum">55</td><td class="tvs-tnum">35</td></tr>' +
+          '<tr><td>ε = 0.10 rad</td><td class="tvs-tnum">52</td><td class="tvs-tnum">33</td></tr>' +
+          '<tr><td>c = 3（更敏感切块）</td><td class="tvs-tnum">46</td><td class="tvs-tnum">37</td></tr>' +
+          '<tr><td>c = 12（更保守留块）</td><td class="tvs-tnum">62</td><td class="tvs-tnum">30</td></tr>' +
+          '</tbody></table>' +
+          '<p style="font-size:12px;color:var(--tvs-muted);margin:8px 0 0;">ε 对两模型极钝感（波动 ≤3 局）；c 权衡确定性 vs 随机性策略，c=6 居于二者甜点。</p></div></div>';
+      } else if (tabKey === 'real') {
+        host.innerHTML =
+          '<div class="tvs-grid-2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">' +
+          '<div><strong style="font-size:13px;color:var(--tvs-ink-strong);">真机 30Hz π₀.₅ + RTC（Table 4 · 30 局 ABBA）</strong>' +
+          '<table class="tvs-bar-table" style="margin-top:8px;"><thead><tr><th>任务 / 方法</th><th>成功</th><th>末块耗时</th><th>+12步滞后</th></tr></thead><tbody>' +
+          '<tr><td>静态4方块 · RTC</td><td>18/30</td><td class="tvs-tnum">28.0 s</td><td class="tvs-tnum">1.6 步</td></tr>' +
+          '<tr class="best-row"><td>静态4方块 · Ours+RTC</td><td>24/30</td><td class="tvs-tnum">25.9 s (−2.1s)</td><td class="tvs-tnum">0.4 步</td></tr>' +
+          '<tr><td>动态转盘 · RTC</td><td>25/30</td><td class="tvs-tnum">25.0 s</td><td class="tvs-tnum">1.6 步</td></tr>' +
+          '<tr class="best-row"><td>动态转盘 · Ours+RTC</td><td>26/30</td><td class="tvs-tnum">23.3 s (−1.7s)</td><td class="tvs-tnum">0.5 步</td></tr>' +
+          '</tbody></table></div>' +
+          '<div><strong style="font-size:13px;color:var(--tvs-ink-strong);">仿真异步推理（Table 6 · 250 局）</strong>' +
+          '<table class="tvs-bar-table" style="margin-top:8px;"><thead><tr><th>策略 / 延迟</th><th>基线</th><th>Ours / +RTC</th><th>中位提速</th></tr></thead><tbody>' +
+          '<tr><td>ACT (d=3)</td><td class="tvs-tnum">39 (s=10+comp)</td><td class="tvs-tnum"><strong>79</strong></td><td class="tvs-tnum">−28 步</td></tr>' +
+          '<tr><td>ACT (d=6)</td><td class="tvs-tnum">46 (s=10+comp)</td><td class="tvs-tnum"><strong>76</strong></td><td class="tvs-tnum">−16 步</td></tr>' +
+          '<tr><td>π₀.₅ (d=3)</td><td class="tvs-tnum">65 (RTC)</td><td class="tvs-tnum"><strong>66 (+RTC)</strong></td><td class="tvs-tnum">−19 步</td></tr>' +
+          '<tr class="best-row"><td>π₀.₅ (d=6)</td><td class="tvs-tnum">61 (RTC)</td><td class="tvs-tnum"><strong>70 (+RTC)</strong></td><td class="tvs-tnum">−13 步</td></tr>' +
+          '</tbody></table></div></div>';
+      } else {
+        host.innerHTML =
+          '<p style="margin:0 0 10px;font-size:12.5px;color:var(--tvs-muted);">Section 4.7.2（Fig. 10 · 62 个恢复起点）：放置途中将垫子突然移动 14 cm 或 20 cm，验证 ChunkResume 保留当前块是否牺牲响应速度。</p>' +
+          '<table class="tvs-bar-table"><thead><tr><th>策略</th><th>14 cm 反应中位步数</th><th>20 cm 反应中位步数</th><th>14 cm 放置通过 /62</th><th>20 cm 放置通过 /62</th></tr></thead><tbody>' +
+          '<tr><td>短周期 Restart (s=10)</td><td class="tvs-tnum">5 步</td><td class="tvs-tnum">5 步</td><td class="tvs-tnum">35 (太慢超时)</td><td class="tvs-tnum">7 (严重超时)</td></tr>' +
+          '<tr><td>长周期 Restart (s=100)</td><td class="tvs-tnum">95 步</td><td class="tvs-tnum">95 步</td><td class="tvs-tnum">52 (滞后放偏)</td><td class="tvs-tnum">25 (放至旧位)</td></tr>' +
+          '<tr class="best-row"><td>ChunkResume (s=10)</td><td class="tvs-tnum">15 步 (73% ≤20步)</td><td class="tvs-tnum">5 步 (90% ≤20步)</td><td class="tvs-tnum">59 (与静止零损失!)</td><td class="tvs-tnum">34 (全组最高)</td></tr>' +
+          '</tbody></table>';
+      }
+    }
+    window.__setDuo = function (p) { duoPolicy = p; renderExpTab('duobench'); };
+    document.querySelectorAll('[data-exp-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-exp-tab]').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        renderExpTab(btn.getAttribute('data-exp-tab'));
+      });
+    });
+    renderExpTab('duobench');
+
+    // ==================== §6 CRITICAL ENGINEERING AUDIT CARDS ====================
+    const CRITIQUES = [
+      {
+        title: '隐坑 1 · openpi Chunk-Relative Delta 动作不能直接算 Eq. 2',
+        body: '论文全篇基于绝对关节目标；而 openpi π₀.₅ 输出的是相对查询首帧的 Delta 关节增量。接入前必须用两次查询时刻各自的基准关节态将 A_cur 与 A_new 还原到统一绝对关节坐标系后再做滑窗对齐，否则坐标原点漂移会直接污染 <span class="hat">δ</span> 与 r_plan。'
+      },
+      {
+        title: '隐坑 2 · 强接触灵巧手稳态预紧角绝不能纳入 r_track',
+        body: '在刚体持物（如抓握细杆/勺柄）中，手指故意保持 +4°~+10° 位置超调以维持夹紧力——这属于正常预紧力而非“跟踪丢失”。必须严格遵循论文做法：Tracking Alignment (Eq. 3) 仅对机械臂关节计算，彻底剔除灵巧手/夹爪维。'
+      },
+      {
+        title: '隐坑 3 · 启动冷历史（t < w + J）易误报 Tracking Loss',
+        body: '论文 Appendix E 显式举出反例：开机第 10 步因历史缓冲不足迫使 λ=0，正常运动即可算出 r_track=0.08 > 0.07 误触发截断。工程落地必须在开机前 w+J 步跳过失跟分支，或用初始静止位姿预填环形指令缓冲。'
+      },
+      {
+        title: '隐坑 4 · 机械臂静止/慢速段必须门控跳过在线 σ 估计',
+        body: '当窗口内关节路径总长 < 3° 时，多个移位距离几乎完全相等，argmin 会随机跳变。在线更新 RTC 偏移 σ 必须先校验窗口路径幅值 ≥ 3°，再取近 3 次有效估计中位数并裁剪至 [0, 6]。'
+      },
+      {
+        title: '隐坑 5 · 随机流匹配（π₀.₅）下结合 fixed_noise=true 提振信噪比',
+        body: '消融表明 π₀.₅ 因每次采样噪声不同导致 r_plan 过滤率只有 18%（ACT 为 54%）。在我们已有闭环中开启 fixed_noise=true（固定初始高斯噪声）既能抑制块间模式跳变，也有望显著压低 η，满足 Proposition 2 的 η < γ/2 精确对齐条件！'
+      }
+    ];
+    const crHost = document.getElementById('critiqueList');
+    crHost.innerHTML = CRITIQUES.map((c, idx) =>
+      '<div>' +
+      '<button type="button" class="tvs-proof-toggle" id="crBtn' + idx + '" style="width:100%;" aria-expanded="' + (idx === 0 ? 'true' : 'false') + '">' + (idx === 0 ? '▾ ' : '▸ ') + c.title + '</button>' +
+      '<div id="crPan' + idx + '" class="tvs-proof-panel"' + (idx === 0 ? '' : ' hidden') + '>' + c.body + '</div>' +
+      '</div>'
+    ).join('');
+    CRITIQUES.forEach((c, idx) => {
+      TVS.bindDrawer(document.getElementById('crBtn' + idx), document.getElementById('crPan' + idx), '▾ ' + c.title, '▸ ' + c.title);
+    });
+
+    if (!isStill) requestAnimationFrame(animLoop);
   </script>
 </body>
 </html>

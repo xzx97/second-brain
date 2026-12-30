@@ -16,7 +16,7 @@ tags: [paper, vla, action-chunking, rtc, pi05, act, real-time-control, robotics]
 
 > 原文链接：[arXiv:2612.46317](https://arxiv.org/abs/2612.46317) · [alphaXiv](https://www.alphaxiv.org/abs/2612.46317) ｜ 项目主页：[muqy1818.github.io/chunkresume](https://muqy1818.github.io/chunkresume) ｜ 作者：Weijue Bu, Jingfeng Zhang, Jilong Wang, Qiheng Lyu, Xingjun Ma（2026-12-29）
 >
-> **交互式论文精读卡（`academic_sage` 日/夜低对比学术风）**：[打开离线交互页（含 $\delta=\ell+d$ 进度倒退模拟器、Eq.4 四分支状态机与真实实验数据对照）](../../03_Visuals/interactive/2026-12-30_radar_action_chunk_progress_regression.html)
+> **交互式论文精读专著（`academic_sage` 日/夜低对比学术风 · 6 章可玩版）**：[打开离线交互专著（含 Eq. 5 活体 PD 物理仿真、三跑道移垫赛跑 + App. H 证明、双对齐显微镜 + Alg. 1 实时分支、RTC Fig. 7 曲线与 5 维实证看板）](../../03_Visuals/interactive/2026-12-30_radar_action_chunk_progress_regression.html)
 >
 > ![[2026-12-30_radar_action_chunk_progress_regression.webp]]
 
@@ -30,8 +30,10 @@ tags: [paper, vla, action-chunking, rtc, pi05, act, real-time-control, robotics]
 ## 2. 第一性原理：到底解决了什么本质瓶颈？
 
 - **旧范式/基线的真正痛点（为什么缩短执行步长 $s$ 反而容易超时失败？）**：
-  1. **位置控制器的物理跟踪滞后 $\ell$ 不可避免**：位置伺服关节只有在 $q^{\mathrm{cmd}}_t \neq q^{\mathrm{obs}}_t$ 时才产生克服阻尼的驱动力矩，因此匀速运动中实测关节角天然滞后于指令角约 $\ell$ 个控制步（实测 DuoBench 约 `3–4` 步，真机 30 Hz 臂约 `2–4` 步），叠加推理耗时 $d$ 后总块滞后为 **$\delta = \ell + d$**（Proposition 1）。
-  2. **重启代价随切块次数线性爆炸（Corollary 1）**：理想耗时 $T$ 步的任务每重启 $K$ 次总步数变为 $N = T + \delta K$（连续近似 $\tilde{N} = T \cdot \frac{s}{s - \delta_{\mathrm{eff}}}$）。以 DuoBench `transfer_gate`（上限 `523` 步）在理想零推理延迟（$d=0$）下跑 ACT 为例：$s=100$ 仅需 `455` 步顺利过关，而 $s=10$ 因每 10 步重启一次把进度反复拉回，竟耗至 **`626` 步超时失败（`0/50`）**；ALOHA `Transfer Cube` 上 ACT 全块（$s=100$）成功 `160/200`，改为 $s=10$ 重启后断崖跌至 **`9/200`**！
+  1. **位置控制器的物理跟踪滞后 $\ell$ 不可避免（Appendix C, Eq. 5 & Table 9 因果干预）**：
+     - 关节位置伺服动力学满足 $m\ddot{q}^{\mathrm{obs}} = k_p(q^{\mathrm{cmd}}-q^{\mathrm{obs}}) - (k_v+b)\dot{q}^{\mathrm{obs}} - \tau_L$。匀速推进（$\ddot{q}=0$）时必须保持非零误差抵消阻尼与外载：$q^{\mathrm{cmd}}(t) - q^{\mathrm{obs}}(t) = \frac{k_v+b}{k_p}v + \frac{\tau_L}{k_p}$，故无载固有时间滞后 $\ell_{\mathrm{sec}} = (k_v+b)/k_p$（DuoBench 中 $k_v=0.1k_p \implies 0.10\text{ s}$，30 Hz 下正好 `3` 步；真机 30 Hz 臂约 `2–4` 步），叠加推理耗时 $d$ 后总块滞后为 **$\delta = \ell + d$**（Proposition 1）。
+     - **Table 9 因果增益干预铁证**：单独调 $k_p$ 时，`0.5× kp` 滞后升至 `4.3` 步（$\delta_{\mathrm{eff}}=5.60$），默认 `1× kp` 为 `2.2` 步（`3.85`），`2× kp` 降至 `1.0` 步（`3.05`）；而**同时翻倍 `2× kp & 2× kv`（保持时间滞后比 $k_v/k_p$ 不变）时，滞后维持 `2.2` 步且 $\delta_{\mathrm{eff}}=4.09 \approx 3.85$ 几乎不变**！直接证明驱动进度倒退的是物理时间滞后比而非绝对刚度；且即便滞后压到 `1` 步，仍残留约 `2` 步系统级倒退。
+  2. **重启代价随切块次数线性爆炸（Corollary 1 & Appendix H, Eq. 8）**：理想耗时 $T$ 步的任务每重启 $K$ 次总步数精确为 $N = T + \delta K$，固定周期 $s$ 时满足极紧上下界 $\frac{(T-\delta)s}{s-\delta} \le N \le \frac{Ts}{s-\delta}$（连续拟合 $\delta_{\mathrm{eff}}=4.36$ 预测 $s=30$ 相对 $s=100$ 的额外耗时为 `14.7` 步，实测恰为 `14.7` 步；$s=10$ 预测 `208.0` 步 vs 实测 `208.2` 步）。以 DuoBench `transfer_gate`（上限 `523` 步）在理想零推理延迟（$d=0$）下跑 ACT 为例：$s=100$ 仅需 `455` 步顺利过关，而 $s=10$ 因每 10 步重启一次把进度反复拉回，竟耗至 **`626` 步超时失败（`0/50`）**；ALOHA `Transfer Cube` 上 ACT 全块（$s=100$）成功 `160/200`，改为 $s=10$ 重启后断崖跌至 **`9/200`**！
   3. **三大现有分支均未触及根因**：
      - *延迟补偿*（RTC / ReMAC / VLASH / PTS）：只补偿推理延迟 $d$（从 $j=d$ 启动），残留跟踪滞后 $\ell$；实测真机 $\pi_{0.5}$ + RTC 在切块瞬间受引导仅落后 `0.4` 步，但 **12 步后引导减弱立刻回落至落后 `1.6` 步**；
      - *平滑执行*（BID / SEAM / Legato / Temporal Ensembling）：只消突变，仍重复执行旧指令；
