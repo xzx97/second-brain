@@ -19,7 +19,7 @@ tags: [topic, engineering-math, tracker, evaluation]
 - **当前阶段**：`前置摸底体检中（Diagnostic Pending）`
 - **已完成单元**：`0 / 8`（Unit 1–7 + Capstone）
 - **Unit 0 最小前置补丁裁决**：待 7 题摸底结果回填后动态生成
-- **本地实验代码仓**：`~/Documents/learning/eng-math-lab/`（待 Unit 1 开课时按需初始化）
+- **实验代码仓（GitHub 私有库）**：[xzx97/eng-math-lab](https://github.com/xzx97/eng-math-lab)（SSH: `git@github.com:xzx97/eng-math-lab.git` ｜ 本地 `~/Documents/learning/eng-math-lab/`，已初始化 `uv` 环境并通过 smoke tests）
 - **Google Drive 云端镜像目录**：[Engineering_Math](https://drive.google.com/drive/folders/1nlqd2JC7B0F1mFlZ3ALNNkW6yMvRe13Z)（Folder ID: `1nlqd2JC7B0F1mFlZ3ALNNkW6yMvRe13Z`）
   - `00_engineering_math_roadmap.md` → Drive ID: `11qpnmNN9LqnQafSQfHq43zwtzvwM4fTX`
   - `01_module1_complex_analysis_syllabus.md` → Drive ID: `1rcttY443VWOuvEJwsoycTHX0x432A6Cb`

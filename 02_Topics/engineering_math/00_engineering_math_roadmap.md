@@ -64,4 +64,5 @@ flowchart LR
 
 - 📘 **教学方案与三维评测体系**：[[01_module1_complex_analysis_syllabus|模块 1：复变函数与积分变换 · 教学方案与三维评测体系]]
 - 📊 **学习进度与错题复测档案**：[[02_progress_and_eval|模块 1 学习进度、评测记分卡与错题复测档案]]
-- 🧪 **本地实验代码目录（不入本仓库）**：`~/Documents/learning/eng-math-lab/`（按章渐进建脚本，用 `uv` 管理 `numpy / scipy / sympy / matplotlib`）
+- 🧪 **实验代码仓（GitHub 私有库）**：[xzx97/eng-math-lab](https://github.com/xzx97/eng-math-lab)（本地路径 `~/Documents/learning/eng-math-lab/`，`uv` 管理 `numpy / scipy / sympy / matplotlib / marimo / pytest / ruff`）
+- ☁️ **Google Drive 云端镜像**：[Engineering_Math](https://drive.google.com/drive/folders/1nlqd2JC7B0F1mFlZ3ALNNkW6yMvRe13Z)（存放文档镜像、PDF 资料、手写推导图与仿真图/交互 HTML）
