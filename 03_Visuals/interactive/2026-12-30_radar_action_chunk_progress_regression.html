@@ -194,73 +194,143 @@ body[data-theme="academic_sage"] {
   <main class="tvs-stage">
     <header style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--tvs-hairline);margin-bottom:22px;">
       <div style="max-width:740px;">
-        <h1 class="tvs-title" style="margin:0;font-size:25px;line-height:1.3;">Resume, Don't Restart：动作块切换时的「进度倒退」机制</h1>
+        <h1 class="tvs-title" style="margin:0;font-size:25px;line-height:1.3;">Resume, Don't Restart (ChunkResume)：消除动作块「进度倒退」</h1>
         <p style="margin:6px 0 0;font-size:13.5px;color:var(--tvs-muted);">
-          arXiv:2612.46317（2026-12-29）· 当执行器物理响应滞后于已下发指令，基于滞后状态重规划如何在块边界引发反复回拉？
+          arXiv:2612.46317（Bu et al., 2026-12-29）· 零训练、单次 0.15 ms：用双对齐机制在 ACT / π₀ / π₀.₅ 切块瞬间跳过 δ = ℓ + d 重复动作
         </p>
       </div>
       <div class="tvs-hide-still" style="display:inline-flex;gap:4px;padding:3px;border-radius:8px;background:var(--tvs-surface);box-shadow:0 0 0 1px var(--tvs-hairline);">
         <button type="button" class="tvs-mode-btn" data-set-mode="light" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:0;border-radius:6px;font-size:12px;cursor:pointer;background:transparent;color:var(--tvs-ink);">
-          <span style="width:9px;height:9px;border-radius:99px;background:#f7f5ef;border:1px solid #8b887f;"></span>日读
+          <span style="width:9px;height:9px;border-radius:99px;background:#f7f5ef;border:1px solid #8b887f;"></span>日读宣纸
         </button>
         <button type="button" class="tvs-mode-btn" data-set-mode="dark" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:0;border-radius:6px;font-size:12px;cursor:pointer;background:transparent;color:var(--tvs-ink);">
-          <span style="width:9px;height:9px;border-radius:99px;background:#232220;border:1px solid #8da592;"></span>夜读
+          <span style="width:9px;height:9px;border-radius:99px;background:#232220;border:1px solid #8da592;"></span>夜读暖炭
         </button>
       </div>
     </header>
 
-    <section id="tvs-content" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(230px,1fr);gap:24px;align-items:start;">
-      <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
-        <div class="tvs-theorem" style="padding:16px 18px;">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;">
-            <span style="font-size:13px;font-weight:600;color:var(--tvs-accent-ink);">执行器滞后引发的块边界对比示意（概念机制模型）</span>
-            <span id="lagReadout" class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:12.5px;color:var(--tvs-ink-strong);">滞后 τ = 60 ms · 策略：Resume 续接</span>
+    <section id="tvs-content" style="display:grid;grid-template-columns:minmax(0,2.05fr) minmax(245px,1fr);gap:26px;align-items:start;">
+      <div style="display:flex;flex-direction:column;gap:18px;min-width:0;">
+        <!-- Interactive Corollary 1 & Progress Regression Simulator -->
+        <div class="tvs-theorem" style="padding:18px 20px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;">
+            <span style="font-size:13px;font-weight:600;color:var(--tvs-accent-ink);">Corollary 1 进度倒退模拟器 · Ñ = T · s / (s − δ)（基准 T = 400 步，上限 523 步）</span>
+            <span id="lagReadout" class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:12.5px;color:var(--tvs-ink-strong);">δ = ℓ(4) + d(0) = 4 步 · s = 10</span>
           </div>
 
-          <div class="tvs-hide-still" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;margin-bottom:12px;">
+          <div class="tvs-hide-still" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:12px;">
             <div>
-              <div id="lagScrubber" class="tvs-scrubber" aria-label="执行器物理滞后毫秒">
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tvs-muted);margin-bottom:2px;">
+                <span>物理跟踪滞后 ℓ（位置控制器固有）</span>
+                <span id="valEll" class="tvs-tnum" style="font-family:var(--tvs-font-mono);">ℓ = 4 步</span>
+              </div>
+              <div id="lagScrubber" class="tvs-scrubber" aria-label="跟踪滞后步数">
                 <div class="tvs-scrubber-track"><div class="tvs-scrubber-fill"></div></div>
                 <div class="tvs-scrubber-thumb"></div>
               </div>
-              <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--tvs-subtle);font-family:var(--tvs-font-mono);">
-                <span>理想无滞后 (0 ms)</span><span>典型真机滞后 (60 ms)</span><span>重滞后 (100 ms)</span>
-              </div>
             </div>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="tvs-tab" id="btnNaive" aria-pressed="false" style="padding:5px 10px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:12px;cursor:pointer;">朴素 Restart</button>
-              <button type="button" class="tvs-tab" id="btnResume" aria-pressed="true" style="padding:5px 10px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:12px;cursor:pointer;">Resume 续接</button>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tvs-muted);margin-bottom:2px;">
+                <span>推理延迟 d（异步计算步数）</span>
+                <span id="valD" class="tvs-tnum" style="font-family:var(--tvs-font-mono);">d = 0 步</span>
+              </div>
+              <div id="dScrubber" class="tvs-scrubber" aria-label="推理延迟步数">
+                <div class="tvs-scrubber-track"><div class="tvs-scrubber-fill"></div></div>
+                <div class="tvs-scrubber-thumb"></div>
+              </div>
             </div>
           </div>
 
-          <svg id="chunkSvg" viewBox="0 0 560 154" style="width:100%;height:auto;display:block;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);"></svg>
+          <div class="tvs-hide-still" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <div style="display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--tvs-muted);">
+              <span>查询间隔 s：</span>
+              <button type="button" class="tvs-tab" data-s="10" aria-pressed="true" style="padding:3px 9px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">s=10</button>
+              <button type="button" class="tvs-tab" data-s="15" aria-pressed="false" style="padding:3px 9px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">s=15</button>
+              <button type="button" class="tvs-tab" data-s="30" aria-pressed="false" style="padding:3px 9px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">s=30</button>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="tvs-tab" id="btnNaive" aria-pressed="false" style="padding:4px 10px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">Restart (j=0)</button>
+              <button type="button" class="tvs-tab" id="btnRtc" aria-pressed="false" style="padding:4px 10px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">仅 RTC (j=d)</button>
+              <button type="button" class="tvs-tab" id="btnResume" aria-pressed="true" style="padding:4px 10px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-bg);color:var(--tvs-ink);font-size:11.5px;cursor:pointer;">ChunkResume (j=d+ℓ)</button>
+            </div>
+          </div>
+
+          <svg id="chunkSvg" viewBox="0 0 560 156" style="width:100%;height:auto;display:block;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);"></svg>
+
+          <!-- Real Paper Metrics Strip -->
+          <div class="cr-metrics" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;">
+            <div style="padding:9px 11px;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);">
+              <div style="font-size:11px;color:var(--tvs-muted);">理论总步数（上限 523）</div>
+              <div id="mSteps" class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:18px;margin-top:2px;color:var(--tvs-accent-ink);">408 步</div>
+              <div id="mVerdict" style="font-size:11px;color:var(--tvs-subtle);">步数预算内完成</div>
+            </div>
+            <div style="padding:9px 11px;border-radius:6px;background:var(--tvs-surface-alt);box-shadow:0 0 0 1px var(--tvs-hairline);">
+              <div style="font-size:11px;color:var(--tvs-accent-ink);">DuoBench ACT / π₀.₅ 总成功</div>
+              <div class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:18px;font-weight:600;margin-top:2px;color:var(--tvs-accent-ink);">79 / 55</div>
+              <div style="font-size:11px;color:var(--tvs-muted);">短周期基线仅 43 / 37 (共 250 局)</div>
+            </div>
+            <div style="padding:9px 11px;border-radius:6px;background:var(--tvs-bg);box-shadow:0 0 0 1px var(--tvs-hairline);">
+              <div style="font-size:11px;color:var(--tvs-muted);">真机 π₀.₅ + RTC 提速</div>
+              <div class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:18px;margin-top:2px;color:var(--tvs-ink-strong);">−2.1s / −1.7s</div>
+              <div style="font-size:11px;color:var(--tvs-subtle);">滞后 1.6→0.4 步 · 算法 0.15ms</div>
+            </div>
+          </div>
         </div>
 
-        <p style="margin:0;font-size:13.5px;color:var(--tvs-ink);max-width:64ch;">
-          <strong>对真机闭环的直接启发：</strong>
-          在 Action Chunk 切换瞬间，底层执行器的物理位置 <span style="font-family:var(--tvs-font-mono);">q<sub>obs</sub>(t)</span> 滞后于此前已发出的指令 <span style="font-family:var(--tvs-font-mono);">q<sub>cmd</sub>(t)</span>。若直接从 <span style="font-family:var(--tvs-font-mono);">q<sub>obs</sub></span> 重规划新块，策略会以为动作还没做到位，于是在每个 Chunk 边界反复回退重放旧段落（<span class="tvs-term" data-marginalia="reg" role="button" tabindex="0" aria-pressed="true">Progress Regression</span>）。
-        </p>
+        <!-- 4-Branch Decision Contract (Eq. 4) -->
+        <div style="border-top:1px solid var(--tvs-hairline);padding-top:14px;">
+          <div style="font-size:12.5px;font-weight:600;color:var(--tvs-ink-strong);margin-bottom:8px;">Algorithm 1 · 每次查询的 4 分支切换与续接契约（默认 w=10, J=15, c=6, ε=0.07 rad）</div>
+          <div class="cr-rules" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:12.5px;color:var(--tvs-muted);">
+            <div style="padding:10px 12px;border-radius:6px;background:var(--tvs-surface);">
+              <strong style="color:var(--tvs-ink-strong);">1. 当前块耗尽（H−i &lt; s）</strong><br/>切至 A<sub>new</sub>，从 <code>j = clip(δ̂, 0, J)</code> 续接
+            </div>
+            <div style="padding:10px 12px;border-radius:6px;background:var(--tvs-surface);">
+              <strong style="color:var(--tvs-secondary-ink);">2. 重载失跟（r<sub>track</sub> &gt; ε）</strong><br/>切至 A<sub>new</sub>，但上限锁死 <code>j ≤ λ̂+1</code> 防跳过纠偏
+            </div>
+            <div style="padding:10px 12px;border-radius:6px;background:var(--tvs-surface);">
+              <strong style="color:var(--tvs-accent-ink);">3. 计划突变（r<sub>plan</sub> &gt; c）</strong><br/>目标移动或重抓，切至 A<sub>new</sub> 并从 <code>δ̂</code> 续接
+            </div>
+            <div style="padding:10px 12px;border-radius:6px;background:var(--tvs-surface);">
+              <strong style="color:var(--tvs-ink-strong);">4. 同计划正常跟踪</strong><br/>丢弃冗余 A<sub>new</sub>，保持执行当前块 A<sub>cur</sub>[i]
+            </div>
+          </div>
+        </div>
       </div>
 
-      <aside style="padding-left:16px;border-left:1px solid var(--tvs-hairline);display:flex;flex-direction:column;gap:12px;">
+      <!-- Quiet Right Marginalia -->
+      <aside style="padding-left:18px;border-left:1px solid var(--tvs-hairline);display:flex;flex-direction:column;gap:14px;">
         <div>
-          <div style="font-size:11px;font-family:var(--tvs-font-mono);color:var(--tvs-subtle);margin-bottom:5px;">边注 · MARGINALIA</div>
+          <div style="font-size:11px;font-family:var(--tvs-font-mono);color:var(--tvs-subtle);margin-bottom:5px;">关键洞察 · MARGINALIA</div>
           <div id="mTitle" style="font-size:13.5px;font-weight:600;color:var(--tvs-accent-ink);margin-bottom:5px;"></div>
-          <p id="mBody" class="tvs-marginalia-body" style="margin:0;font-size:12.5px;line-height:1.7;color:var(--tvs-muted);"></p>
+          <p id="mBody" class="tvs-marginalia-body" style="margin:0;font-size:12.5px;line-height:1.72;color:var(--tvs-muted);"></p>
         </div>
         <div class="tvs-hide-still" style="display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="tvs-tab" data-marginalia="reg" aria-pressed="true" style="padding:3px 8px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-surface);color:var(--tvs-ink);font-size:11px;cursor:pointer;">进度倒退</button>
-          <button type="button" class="tvs-tab" data-marginalia="rtc" aria-pressed="false" style="padding:3px 8px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-surface);color:var(--tvs-ink);font-size:11px;cursor:pointer;">与 RTC 互补</button>
+          <button type="button" class="tvs-tab" data-marginalia="cam" aria-pressed="true" style="padding:3px 8px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-surface);color:var(--tvs-ink);font-size:11px;cursor:pointer;">视觉携带滞后</button>
+          <button type="button" class="tvs-tab" data-marginalia="rtc" aria-pressed="false" style="padding:3px 8px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-surface);color:var(--tvs-ink);font-size:11px;cursor:pointer;">+RTC 偏移 d+σ</button>
+          <button type="button" class="tvs-tab" data-marginalia="delta" aria-pressed="false" style="padding:3px 8px;border-radius:6px;border:1px solid var(--tvs-hairline);background:var(--tvs-surface);color:var(--tvs-ink);font-size:11px;cursor:pointer;">Delta 落地避坑</button>
+        </div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--tvs-hairline);font-family:var(--tvs-font-mono);font-size:11px;color:var(--tvs-muted);line-height:1.7;">
+          <div style="color:var(--tvs-ink-strong);margin-bottom:3px;">核心实验速查：</div>
+          <div>• ALOHA ACT(s=10): 9 → 156/200</div>
+          <div>• ALOHA π₀(s=10): 115 → 143/200</div>
+          <div>• 真机方块: 28.0s → 25.9s (p&lt;1e-3)</div>
+          <div>• 真机转盘: 25.0s → 23.3s (p&lt;1e-3)</div>
+          <div>• 场景突变响应: 5–15 步 (vs 95)</div>
         </div>
       </aside>
     </section>
 
     <style>
+      code { font-family: var(--tvs-font-mono); font-size: 0.9em; color: var(--tvs-ink-strong); }
       [data-theme="academic_sage"] .tvs-mode-btn[aria-pressed="true"] { background: var(--tvs-bg) !important; box-shadow: 0 0 0 1px var(--tvs-hairline); font-weight: 600; }
       [data-theme="academic_sage"] .tvs-tab[aria-pressed="true"] { background: var(--tvs-accent-soft) !important; border-color: var(--tvs-accent) !important; color: var(--tvs-accent-ink) !important; font-weight: 600; }
-      @media (max-width: 760px) {
+      @media (max-width: 780px) {
         #tvs-content { grid-template-columns: 1fr !important; }
         #tvs-content aside { border-left: 0 !important; padding-left: 0 !important; border-top: 1px solid var(--tvs-hairline); padding-top: 14px; }
+      }
+      @media (max-width: 620px) {
+        .cr-metrics, .cr-rules { grid-template-columns: 1fr !important; }
       }
     </style>
   </main>
@@ -570,49 +640,82 @@ body[data-theme="academic_sage"] {
     TVS.bindModeToggle('body[data-theme]');
 
     const marg = TVS.bindMarginalia({
-      reg: {
-        title: 'Progress Regression（进度倒退）',
-        body: '由于机械臂执行动力学滞后，重规划时刻观测到的实际关节角仍停留在几步之前；若策略以滞后观测为新块起点，指令曲线在每个 Chunk 交界处都会向后跌落再重复执行。'
+      cam: {
+        title: '反证实验：换无滞后关节输入仍无效',
+        body: '论文 Section 4.8.2 将 ACT 输入关节态替换为无滞后历史指令重训，倒退中位数几乎未变（4 步 / 负重 12 步）——因 RGB 相机画面仍拍到物理滞后的机械臂，必须在执行层对齐跳过。'
       },
       rtc: {
-        title: '与 Real-Time Chunking (RTC) 的互补关系',
-        body: 'RTC 主要解决推理耗时期（d 步计算延迟）导致的指令断点；而本工作直击底层执行器跟踪滞后引发的「重启回退」，两者共同构成真机 Action Chunk 平滑闭环拼图。'
+        title: 'ChunkResume + RTC：越过引导区估 σ',
+        body: '真机 30Hz 下单用 RTC 在切块时仅滞后 0.4 步，但 12 步后引导褪去回落至 1.6 步；合体版将引导目标与续接下标前移至 d+σ，在线取切块 6 步后对齐的中位数 σ∈[0,6]，将滞后压至 0.4–0.5 步。'
+      },
+      delta: {
+        title: 'Delta 动作空间与灵巧手落地注意',
+        body: 'ChunkResume 原文面向绝对关节位置；若是 openpi Chunk-Relative Delta 动作需先还原至统一绝对坐标系再算 Eq.2；且强接触手部稳态预紧角不可纳入 r_track，跟踪对齐应只用臂部关节。'
       }
     }, document.getElementById('mTitle'), document.getElementById('mBody'));
-    marg.activate('reg');
+    marg.activate('cam');
 
-    const st = { lagMs: 60, resume: true };
+    const st = { ell: 4, d: 3, s: 10, mode: 'resume' }; // mode: 'naive' | 'rtc' | 'resume'
 
     function renderDiagram() {
-      const dip = (st.lagMs / 100) * 26;
-      document.getElementById('lagReadout').textContent = '滞后 τ = ' + st.lagMs + ' ms · 策略：' + (st.resume ? 'Resume 续接' : '朴素 Restart');
-      document.getElementById('btnNaive').setAttribute('aria-pressed', st.resume ? 'false' : 'true');
-      document.getElementById('btnResume').setAttribute('aria-pressed', st.resume ? 'true' : 'false');
+      const T = 400;
+      const limit = 523;
+      const totalDelta = st.ell + st.d;
+      const residualLag = st.mode === 'naive' ? totalDelta : (st.mode === 'rtc' ? st.ell : Math.max(0.2, st.ell * 0.08));
+      const effDenom = Math.max(1.5, st.s - residualLag);
+      const estSteps = Math.round(T * (st.s / effDenom));
+      const overLimit = estSteps > limit;
 
-      // Naive restart curve drops backward at x=190 and x=370 (chunk switches)
-      const naivePath =
-        'M 34,126 L 190,82 L 190,' + (82 + dip).toFixed(1) +
-        ' L 370,56 L 370,' + (56 + dip).toFixed(1) + ' L 528,32';
-      // Resume curve progresses monotonically across chunk switches
-      const resumePath = 'M 34,126 C 140,94 260,68 370,50 C 430,40 480,34 528,28';
+      document.getElementById('valEll').textContent = 'ℓ = ' + st.ell + ' 步';
+      document.getElementById('valD').textContent = 'd = ' + st.d + ' 步';
+      document.getElementById('lagReadout').textContent =
+        'δ = ℓ(' + st.ell + ') + d(' + st.d + ') = ' + totalDelta + ' 步 · s = ' + st.s;
+
+      document.getElementById('mSteps').textContent = estSteps + ' 步';
+      document.getElementById('mSteps').style.color = overLimit ? 'var(--tvs-secondary-ink)' : 'var(--tvs-accent-ink)';
+      document.getElementById('mVerdict').textContent = overLimit
+        ? '超出 523 步上限（进度倒退致超时）'
+        : '剩余余量 +' + (limit - estSteps) + ' 步（高效完成）';
+
+      document.getElementById('btnNaive').setAttribute('aria-pressed', st.mode === 'naive' ? 'true' : 'false');
+      document.getElementById('btnRtc').setAttribute('aria-pressed', st.mode === 'rtc' ? 'true' : 'false');
+      document.getElementById('btnResume').setAttribute('aria-pressed', st.mode === 'resume' ? 'true' : 'false');
+      document.querySelectorAll('[data-s]').forEach(function (b) {
+        b.setAttribute('aria-pressed', Number(b.getAttribute('data-s')) === st.s ? 'true' : 'false');
+      });
+
+      const dipNaive = Math.min(34, totalDelta * 3.8);
+      const dipRtc = Math.min(26, st.ell * 3.8);
+      const naivePath = 'M 32,126 L 190,82 L 190,' + (82 + dipNaive).toFixed(1) + ' L 370,62 L 370,' + (62 + dipNaive).toFixed(1) + ' L 528,44';
+      const rtcPath = 'M 32,126 L 190,82 L 190,' + (82 + dipRtc).toFixed(1) + ' L 370,56 L 370,' + (56 + dipRtc).toFixed(1) + ' L 528,36';
+      const resumePath = 'M 32,126 C 145,92 260,64 370,46 C 430,36 480,30 528,24';
 
       document.getElementById('chunkSvg').innerHTML =
         '<line x1="190" y1="22" x2="190" y2="132" stroke="var(--tvs-hairline)" stroke-dasharray="4 3"/>' +
         '<line x1="370" y1="22" x2="370" y2="132" stroke="var(--tvs-hairline)" stroke-dasharray="4 3"/>' +
-        '<text x="190" y="16" text-anchor="middle" font-size="9.5" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">Chunk 1 → 2</text>' +
-        '<text x="370" y="16" text-anchor="middle" font-size="9.5" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">Chunk 2 → 3</text>' +
-        '<path d="' + naivePath + '" fill="none" stroke="var(--tvs-secondary)" stroke-width="' + (st.resume ? '1.4' : '2.2') + '" stroke-dasharray="' + (st.resume ? '4 3' : '0') + '"/>' +
-        '<path d="' + resumePath + '" fill="none" stroke="var(--tvs-accent-ink)" stroke-width="' + (st.resume ? '2.3' : '1.3') + '" opacity="' + (st.resume ? '1' : '0.45') + '"/>' +
-        '<text x="34" y="146" font-size="10" fill="var(--tvs-secondary-ink)" font-family="var(--tvs-font-body)">虚/橙线：朴素 Restart（每逢切块向后回拉重做）</text>' +
-        '<text x="528" y="146" text-anchor="end" font-size="10" fill="var(--tvs-accent-ink)" font-family="var(--tvs-font-body)">绿线：Resume 连续推进</text>';
+        '<text x="190" y="16" text-anchor="middle" font-size="9.5" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">切块 #1 (s=' + st.s + ')</text>' +
+        '<text x="370" y="16" text-anchor="middle" font-size="9.5" fill="var(--tvs-subtle)" font-family="var(--tvs-font-mono)">切块 #2</text>' +
+        '<path d="' + naivePath + '" fill="none" stroke="var(--tvs-secondary)" stroke-width="' + (st.mode === 'naive' ? '2.3' : '1.3') + '" stroke-dasharray="' + (st.mode === 'naive' ? '0' : '4 3') + '" opacity="' + (st.mode === 'naive' ? '1' : '0.65') + '"/>' +
+        '<path d="' + rtcPath + '" fill="none" stroke="var(--tvs-subtle)" stroke-width="' + (st.mode === 'rtc' ? '2.2' : '1.2') + '" stroke-dasharray="' + (st.mode === 'rtc' ? '0' : '2 3') + '" opacity="' + (st.mode === 'rtc' ? '1' : '0.7') + '"/>' +
+        '<path d="' + resumePath + '" fill="none" stroke="var(--tvs-accent-ink)" stroke-width="' + (st.mode === 'resume' ? '2.4' : '1.3') + '" opacity="' + (st.mode === 'resume' ? '1' : '0.5') + '"/>' +
+        '<text x="32" y="147" font-size="10" fill="var(--tvs-secondary-ink)" font-family="var(--tvs-font-body)">陶线: Restart 退回 ℓ+d · 灰线: 仅 RTC 仍退 ℓ</text>' +
+        '<text x="528" y="147" text-anchor="end" font-size="10" fill="var(--tvs-accent-ink)" font-family="var(--tvs-font-body)">绿线: ChunkResume 跳过 δ 连续推进</text>';
     }
 
     TVS.bindScrubber(document.getElementById('lagScrubber'), {
-      min: 0, max: 100, step: 10, value: 60,
-      onChange: function (v) { st.lagMs = v; renderDiagram(); }
+      min: 0, max: 6, step: 1, value: 4,
+      onChange: function (v) { st.ell = v; renderDiagram(); }
     });
-    document.getElementById('btnNaive').addEventListener('click', function () { st.resume = false; renderDiagram(); });
-    document.getElementById('btnResume').addEventListener('click', function () { st.resume = true; renderDiagram(); });
+    TVS.bindScrubber(document.getElementById('dScrubber'), {
+      min: 0, max: 6, step: 1, value: 3,
+      onChange: function (v) { st.d = v; renderDiagram(); }
+    });
+    document.getElementById('btnNaive').addEventListener('click', function () { st.mode = 'naive'; renderDiagram(); });
+    document.getElementById('btnRtc').addEventListener('click', function () { st.mode = 'rtc'; renderDiagram(); });
+    document.getElementById('btnResume').addEventListener('click', function () { st.mode = 'resume'; renderDiagram(); });
+    document.querySelectorAll('[data-s]').forEach(function (b) {
+      b.addEventListener('click', function () { st.s = Number(b.getAttribute('data-s')); renderDiagram(); });
+    });
     renderDiagram();
   </script>
 </body>

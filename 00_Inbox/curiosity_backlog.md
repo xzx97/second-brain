@@ -20,6 +20,7 @@
 | `待挖` | **VLA 推理期 CUDA Graph / `torch.compile` 消除小 Kernel Launch 瓶颈** | `openpi` 源码精读与单卡 Eager BF16 耗时剖析 | 实测 300M 动作专家 10 步去噪在 Eager 模式下因 180 次小 Kernel Launch 反占 65% 延迟（远超 2.5B VLM Prefill 的 16%）；打通静态图捕获是真机压低 VLA 延迟至 50 ms 级的关键护城河 | 在去噪循环外层对比 `torch.compile(mode="reduce-overhead")` 与显式 `CUDAGraph`，用 `torch.profiler` 量化 CPU Launch 空泡消除收益 |
 | `待挖` | **机器人推理与高频传感器录像的零拷贝异步解耦（Zero-Copy Async Telemetry）** | 30Hz 相机实录掉成 ~3Hz 卡顿日志的零阻塞改造 | 把录像与遥测采集从策略步进循环解耦，通过共享只读缓冲区回调在零阻塞推理下保真留存原生 30Hz/200Hz 数据，是事后逐帧归因与数据飞轮回流的关键基建 | 对比 Rust `Arc<Vec<u8>>` 广播通道与共享内存 RingBuffer 在多路高频视频落盘时的背压（Backpressure）与防丢帧策略 |
 | `待挖` | **多传感器异构时间戳对齐（NTP 时钟偏差 vs 相机管线固有相位差）** | 新推理机多相机倒挂与跨流百毫秒偏差实测 | 即使主从机 NTP 误差归零，多路相机仍常因驱动打标时机（SOF 曝光 vs 用户态读取）和编解码链路差异存在 >100 ms 相对相位差，直接决定 30Hz 高频 VLA 的观测对齐上限 | 用外部快速运动/闪烁标定源实测各路相机相对本体关节的固有管线延迟，区分并建立独立于 NTP 的 Sensor Offset 补偿表 |
+| `待挖` | **ChunkResume 块对齐适配 Chunk-Relative Delta + `fixed_noise` 流匹配策略** | 精读 `arXiv:2612.46317`（Resume, Don't Restart） | 在 0.15 ms 执行层即可跳过 $\delta=\ell+d$ 重复动作并复测 $r_{\mathrm{track}}$ 卡阻信号，但需先将 Delta 动作还原到统一绝对坐标系并排除灵巧手稳态预紧关节 | 在离线录包与仿真里对比「直接重启 vs RTC vs ChunkResume+RTC+`fixed_noise`」在 30Hz 闭环下的节拍提速与切块抖动 |
 
 ---
 
