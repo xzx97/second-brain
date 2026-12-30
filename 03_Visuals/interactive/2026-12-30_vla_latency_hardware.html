@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VLA 闭环延迟毫秒级排查控制面板</title>
+  <style>
+/* Taste Visual Studio — Shared Base Layout, Accessibility & ?export=still Rules */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tvs-stage {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 24px 36px;
+}
+
+.tvs-tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.tvs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Pointer-capture smooth scrubber track */
+.tvs-scrubber {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.tvs-scrubber-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tvs-hairline, #d4d4d4);
+  overflow: hidden;
+}
+
+.tvs-scrubber-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tvs-accent, #555555);
+}
+
+.tvs-scrubber-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--tvs-bg, #ffffff);
+  border: 2px solid var(--tvs-accent, #555555);
+  pointer-events: none;
+}
+
+/* ?export=still clean summary snapshot mode */
+html.tvs-still .tvs-hide-still {
+  display: none !important;
+}
+
+html.tvs-still .tvs-stage {
+  padding: 24px 28px 28px;
+}
+
+@media (max-width: 640px) {
+  .tvs-stage {
+    padding: 18px 16px 24px;
+  }
+}
+
+/* Theme Tokens: industrial_hardware (04 Braun / Teenage Engineering Panel) */
+[data-theme="industrial_hardware"] {
+  --tvs-bg: #e9e7e1;
+  --tvs-chassis: #eae8e2;
+  --tvs-well: #dfdcd4;
+  --tvs-lcd-bg: #232522;
+  --tvs-lcd-ink: #e8ece3;
+  --tvs-ink: #1c1c1a;
+  --tvs-muted: #57554e;
+  --tvs-hairline: #c8c4ba;
+  --tvs-accent: #ff4f00;
+  --tvs-accent-edge: #cc3f00;
+  --tvs-ok: #10b981;
+  --tvs-lcd-warn: #ff7a33;
+  --tvs-lcd-ok: #6ee7b7;
+  --tvs-font-mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  --tvs-font-body: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif;
+}
+
+body[data-theme="industrial_hardware"] {
+  background-color: var(--tvs-bg);
+  background-image: radial-gradient(rgba(28, 28, 26, 0.15) 1px, transparent 1px);
+  background-size: 14px 14px;
+  color: var(--tvs-ink);
+  font-family: var(--tvs-font-mono);
+}
+
+[data-theme="industrial_hardware"] .tvs-chassis {
+  background: var(--tvs-chassis);
+  border: 1px solid var(--tvs-hairline);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="industrial_hardware"] .tvs-lcd {
+  background: var(--tvs-lcd-bg);
+  color: var(--tvs-lcd-ink);
+  border-radius: 8px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.25), 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+[data-theme="industrial_hardware"] .tvs-key {
+  background: #f4f2ec;
+  border: 1px solid #bdb8ad;
+  border-radius: 6px;
+  color: var(--tvs-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 3px rgba(0, 0, 0, 0.09);
+  cursor: pointer;
+}
+
+[data-theme="industrial_hardware"] .tvs-key[aria-pressed="true"] {
+  background: var(--tvs-accent);
+  border-color: var(--tvs-accent-edge);
+  color: #ffffff;
+}
+
+[data-theme="industrial_hardware"] .tvs-led {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+  background: #a8a399;
+}
+
+[data-theme="industrial_hardware"] .tvs-led[data-state="ok"] {
+  background: var(--tvs-ok);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+}
+
+[data-theme="industrial_hardware"] .tvs-led[data-state="active"] {
+  background: var(--tvs-accent);
+  box-shadow: 0 0 8px rgba(255, 79, 0, 0.75);
+}
+
+/* Motion Physics: industrial_hardware (spring_detent — mechanical press & snap) */
+[data-theme="industrial_hardware"] .tvs-key {
+  transition: transform 140ms cubic-bezier(0.34, 1.45, 0.64, 1),
+              background-color 140ms ease-out,
+              box-shadow 140ms ease-out;
+}
+
+[data-theme="industrial_hardware"] .tvs-key:active {
+  transform: translateY(1.5px);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+[data-theme="industrial_hardware"] .tvs-led {
+  transition: background-color 180ms ease-out, box-shadow 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="industrial_hardware"] * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+  </style>
+</head>
+<body data-theme="industrial_hardware" data-mode="panel">
+  <main class="tvs-stage">
+    <section id="tvs-content" class="tvs-chassis" style="padding:20px 22px;">
+      <!-- Faceplate Header -->
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--tvs-hairline);margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="mainLed" class="tvs-led" data-state="ok"></span>
+          <h1 style="margin:0;font-size:15px;font-weight:700;letter-spacing:0.06em;">VLA-CTRL // LATENCY DIAGNOSTIC UNIT</h1>
+        </div>
+        <span id="modeBadge" style="font-size:11px;padding:3px 8px;border-radius:4px;background:var(--tvs-well);color:var(--tvs-muted);">CLOSED-LOOP TRIAGE</span>
+      </div>
+
+      <!-- Recessed Instrument LCD -->
+      <div class="tvs-lcd" style="padding:16px 18px;margin-bottom:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;" id="lcdGrid">
+        <div>
+          <div style="font-size:10px;opacity:0.65;">OBS_TO_SEND (EFF)</div>
+          <div id="lcdEff" class="tvs-tnum" style="font-size:30px;font-weight:700;line-height:1.15;margin-top:4px;color:var(--tvs-lcd-ok);">051 <span style="font-size:11px;opacity:0.7;">MS</span></div>
+        </div>
+        <div>
+          <div style="font-size:10px;opacity:0.65;">MODEL_MS SHARE</div>
+          <div id="lcdShare" class="tvs-tnum" style="font-size:22px;font-weight:700;margin-top:8px;">38%</div>
+        </div>
+        <div>
+          <div style="font-size:10px;opacity:0.65;">IMAGE_MS PREPROC</div>
+          <div id="lcdImg" class="tvs-tnum" style="font-size:22px;font-weight:700;margin-top:8px;">04 <span style="font-size:11px;opacity:0.7;">MS</span></div>
+        </div>
+        <div>
+          <div style="font-size:10px;opacity:0.65;">LOOP STABILITY</div>
+          <div id="lcdStatus" style="font-size:15px;font-weight:700;margin-top:11px;color:var(--tvs-lcd-ok);">LOCKED SMOOTH</div>
+        </div>
+      </div>
+
+      <!-- 3-Stage Pipeline Breakdown Bar -->
+      <div style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tvs-muted);margin-bottom:6px;">
+          <span>全链路三段拆解（避免误判 Rust 采集/IPC 底层）</span>
+          <span id="rawTotalTxt" class="tvs-tnum">RAW: 102 MS</span>
+        </div>
+        <div style="display:flex;height:14px;border-radius:4px;overflow:hidden;border:1px solid var(--tvs-hairline);background:var(--tvs-well);">
+          <div id="segCap" style="background:#7a7870;"></div>
+          <div id="segImg" style="background:#b08d57;"></div>
+          <div id="segMod" style="background:var(--tvs-accent);"></div>
+        </div>
+        <div id="segLegend" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11px;color:var(--tvs-muted);margin-top:6px;" class="tvs-tnum"></div>
+      </div>
+
+      <!-- Tactile Control Bank -->
+      <div class="hw-controls" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;">
+        <!-- Denoise Stepper Matrix -->
+        <div style="grid-column:span 5;padding:12px;border-radius:8px;background:var(--tvs-well);border:1px solid var(--tvs-hairline);">
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:8px;">
+            <span>DENOISE STEPS (PARETO)</span>
+            <span id="stepVal" style="color:var(--tvs-accent);font-weight:700;">K = 2</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+            <button type="button" class="tvs-key" data-step="1" style="padding:7px 0;font-size:12px;font-weight:700;">1</button>
+            <button type="button" class="tvs-key" data-step="2" aria-pressed="true" style="padding:7px 0;font-size:12px;font-weight:700;">2</button>
+            <button type="button" class="tvs-key" data-step="4" style="padding:7px 0;font-size:12px;font-weight:700;">4</button>
+            <button type="button" class="tvs-key" data-step="10" style="padding:7px 0;font-size:12px;font-weight:700;">10</button>
+          </div>
+        </div>
+
+        <!-- Physical Toggle Switches -->
+        <div style="grid-column:span 7;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <button type="button" class="tvs-key" id="swNative" aria-pressed="true" style="padding:10px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:10px;opacity:0.75;">
+              <span>SW-01</span><span class="tvs-led" id="ledNative" data-state="ok"></span>
+            </div>
+            <div style="font-size:11.5px;font-weight:700;">LIBSWSCALE</div>
+            <div style="font-size:10px;opacity:0.75;margin-top:2px;">替代 PIL 缩放</div>
+          </button>
+
+          <button type="button" class="tvs-key" id="swGraph" aria-pressed="true" style="padding:10px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:10px;opacity:0.75;">
+              <span>SW-02</span><span class="tvs-led" id="ledGraph" data-state="active"></span>
+            </div>
+            <div style="font-size:11.5px;font-weight:700;">CUDA GRAPH</div>
+            <div style="font-size:10px;opacity:0.75;margin-top:2px;">消小核空泡</div>
+          </button>
+
+          <button type="button" class="tvs-key" id="swRtc" aria-pressed="true" style="padding:10px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:10px;opacity:0.75;">
+              <span>SW-03</span><span class="tvs-led" id="ledRtc" data-state="active"></span>
+            </div>
+            <div style="font-size:11.5px;font-weight:700;">RTC + BLEND</div>
+            <div style="font-size:10px;opacity:0.75;margin-top:2px;">异步流融合</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Engineering SOP Strip -->
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--tvs-hairline);font-family:var(--tvs-font-body);font-size:12.5px;color:var(--tvs-muted);line-height:1.65;">
+        <strong style="color:var(--tvs-ink);">离线对拍三步法：</strong>
+        先在留出集对拍 K=4/2/1 精度-延迟 Pareto（很多流匹配策略 4→2 步几乎无损且耗时腰斩） → 联动 <code>fixed_noise=true</code> 与 <code>blend_s/lead_s</code> → 只读预检后再上真机。
+      </div>
+    </section>
+
+    <style>
+      @media (max-width: 720px) {
+        #lcdGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+        .hw-controls > div { grid-column: span 12 !important; }
+      }
+      @media (max-width: 480px) {
+        .hw-controls > div:last-child { grid-template-columns: 1fr !important; }
+      }
+    </style>
+  </main>
+  <script>
+/* Taste Visual Studio — Zero-Dependency Reusable Interactive Primitives (window.TVS) */
+(function (global) {
+  'use strict';
+
+  const TVS = {};
+
+  /**
+   * Detect ?export=still (or #still), mark document, and unfold still-visible disclosures.
+   */
+  TVS.initStillMode = function () {
+    const params = new URLSearchParams(global.location.search || '');
+    const isStill = params.get('export') === 'still' || global.location.hash === '#still';
+    if (isStill) {
+      document.documentElement.classList.add('tvs-still');
+      document.querySelectorAll('[data-still-open="true"]').forEach(function (el) {
+        el.hidden = false;
+        el.removeAttribute('hidden');
+      });
+    }
+    return isStill;
+  };
+
+  /**
+   * Bind light/dark or mac/gb dual-mode switches to [data-theme] container.
+   */
+  TVS.bindModeToggle = function (rootSelector) {
+    const root = rootSelector ? document.querySelector(rootSelector) : document.body;
+    if (!root) return;
+    const buttons = document.querySelectorAll('[data-set-mode]');
+    function sync(mode) {
+      root.setAttribute('data-mode', mode);
+      buttons.forEach(function (btn) {
+        const active = btn.getAttribute('data-set-mode') === mode;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        sync(btn.getAttribute('data-set-mode'));
+      });
+    });
+    const urlMode = new URLSearchParams(global.location.search || '').get('mode');
+    const initial = urlMode || root.getAttribute('data-mode');
+    if (initial) sync(initial);
+  };
+
+  /**
+   * Bind a smooth pointer-capture + keyboard-accessible scrubber that never drops drags.
+   */
+  TVS.bindScrubber = function (el, opts) {
+    if (!el) return null;
+    const min = Number(opts.min ?? 0);
+    const max = Number(opts.max ?? 100);
+    const step = Number(opts.step ?? 1);
+    let current = Number(opts.value ?? min);
+    const onChange = typeof opts.onChange === 'function' ? opts.onChange : function () {};
+
+    el.setAttribute('role', 'slider');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-valuemin', String(min));
+    el.setAttribute('aria-valuemax', String(max));
+
+    const fill = el.querySelector('.tvs-scrubber-fill');
+    const thumb = el.querySelector('.tvs-scrubber-thumb');
+
+    function clampAndSnap(val) {
+      const snapped = Math.round((val - min) / step) * step + min;
+      return Math.max(min, Math.min(max, Number(snapped.toFixed(6))));
+    }
+
+    function render(val, notify) {
+      current = clampAndSnap(val);
+      const pct = max > min ? ((current - min) / (max - min)) * 100 : 0;
+      if (fill) fill.style.width = pct + '%';
+      if (thumb) thumb.style.left = pct + '%';
+      el.setAttribute('aria-valuenow', String(current));
+      if (notify) onChange(current);
+    }
+
+    let dragging = false;
+    let rect = null;
+
+    function updateFromX(clientX) {
+      if (!rect) return;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      const next = clampAndSnap(min + ratio * (max - min));
+      if (next !== current) render(next, true);
+    }
+
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      rect = el.getBoundingClientRect();
+      dragging = true;
+      updateFromX(e.clientX);
+    });
+
+    global.addEventListener('pointermove', function (e) {
+      if (dragging) updateFromX(e.clientX);
+    });
+
+    global.addEventListener('pointerup', function () { dragging = false; });
+    global.addEventListener('pointercancel', function () { dragging = false; });
+
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        render(current + step, true);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        render(current - step, true);
+      }
+    });
+
+    render(current, false);
+    return { setValue: function (v) { render(v, false); }, getValue: function () { return current; } };
+  };
+
+  /**
+   * Bind inline academic concept terms to a quiet right-hand marginalia note slot.
+   */
+  TVS.bindMarginalia = function (notesMap, titleEl, bodyEl) {
+    const triggers = document.querySelectorAll('[data-marginalia]');
+    function activate(key) {
+      const item = notesMap[key];
+      if (!item) return;
+      if (titleEl) titleEl.textContent = item.title || '';
+      if (bodyEl) {
+        bodyEl.textContent = item.body || '';
+        bodyEl.classList.remove('tvs-marginalia-body');
+        void bodyEl.offsetWidth;
+        bodyEl.classList.add('tvs-marginalia-body');
+      }
+      triggers.forEach(function (t) {
+        const active = t.getAttribute('data-marginalia') === key;
+        t.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+    triggers.forEach(function (t) {
+      t.addEventListener('click', function () {
+        activate(t.getAttribute('data-marginalia'));
+      });
+    });
+    return { activate: activate };
+  };
+
+  /**
+   * Bind interactive Booktabs academic table row selection.
+   */
+  TVS.bindBooktabs = function (tableEl, onSelect) {
+    if (!tableEl) return;
+    const rows = Array.from(tableEl.querySelectorAll('tbody tr[data-row-key]'));
+    function selectRow(key) {
+      rows.forEach(function (tr) {
+        const sel = tr.getAttribute('data-row-key') === key;
+        tr.setAttribute('data-selected', sel ? 'true' : 'false');
+      });
+      if (typeof onSelect === 'function') onSelect(key);
+    }
+    rows.forEach(function (tr) {
+      tr.style.cursor = 'pointer';
+      tr.addEventListener('click', function () {
+        selectRow(tr.getAttribute('data-row-key'));
+      });
+    });
+    return { selectRow: selectRow };
+  };
+
+  /**
+   * Bind a simple disclosure / Proof Sketch drawer.
+   */
+  TVS.bindDrawer = function (btnEl, panelEl, openLabel, closedLabel) {
+    if (!btnEl || !panelEl) return;
+    function sync(isOpen) {
+      panelEl.hidden = !isOpen;
+      btnEl.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      btnEl.textContent = isOpen ? openLabel : closedLabel;
+    }
+    btnEl.addEventListener('click', function () {
+      sync(panelEl.hidden);
+    });
+    sync(!panelEl.hidden);
+  };
+
+  /**
+   * Render layered Ink-Wash mountain contours encoding smoothness vs. jaggedness (0..1).
+   */
+  TVS.renderInkMountain = function (svgEl, opts) {
+    if (!svgEl) return;
+    const jagged = Math.max(0, Math.min(1, Number(opts.jaggedness ?? 0.2)));
+    const label = opts.label || '';
+    const w = 560;
+    const h = 120;
+
+    function buildRidge(baseY, amp, freq, phase, isClosed) {
+      const n = 28;
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const x = (i / n) * w;
+        const smoothY = baseY - Math.sin((i / n) * Math.PI * freq + phase) * (amp * 0.45);
+        const saw = ((i % 2 === 0 ? -1 : 1) * (amp * 0.95) * (0.65 + 0.35 * Math.sin(i * 1.7 + phase)));
+        const y = smoothY + jagged * saw;
+        pts.push((i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + Math.max(16, Math.min(h - 8, y)).toFixed(1));
+      }
+      if (isClosed) pts.push('L' + w + ',' + h + ' L0,' + h + ' Z');
+      return pts.join(' ');
+    }
+
+    const farD = buildRidge(68, 22, 2.2, 0.4, true);
+    const nearD = buildRidge(84, 18, 1.8, 1.3, true);
+    const strokeD = buildRidge(70, 21, 2.2, 0.4, false);
+    const endY = Math.round(70 - jagged * 16);
+
+    svgEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svgEl.innerHTML =
+      '<defs>' +
+      '<linearGradient id="tvsInkFar" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#6F6C65" stop-opacity="0.30"/>' +
+      '<stop offset="100%" stop-color="#F4F0E6" stop-opacity="0.02"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="tvsInkNear" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#3E3C38" stop-opacity="0.48"/>' +
+      '<stop offset="100%" stop-color="#3E3C38" stop-opacity="0.06"/>' +
+      '</linearGradient>' +
+      '</defs>' +
+      '<circle cx="490" cy="28" r="14" fill="#B24C3D" opacity="' + (0.18 - jagged * 0.08).toFixed(2) + '"/>' +
+      '<path class="tvs-ink-ridge" d="' + farD + '" fill="url(#tvsInkFar)"/>' +
+      '<path class="tvs-ink-ridge" d="' + nearD + '" fill="url(#tvsInkNear)"/>' +
+      '<path class="tvs-ink-ridge" d="' + strokeD + '" fill="none" stroke="#2B2A28" stroke-width="1.35" stroke-opacity="0.65"/>' +
+      '<circle cx="' + (w - 8) + '" cy="' + endY + '" r="3.4" fill="#B24C3D"/>' +
+      (label ? '<text x="14" y="20" font-size="10.5" fill="#7D7971" font-family="ui-monospace, monospace">' + label + '</text>' : '');
+  };
+
+  /**
+   * Render discrete 8-bit pixel meter cells for retro_pixel_os.
+   */
+  TVS.renderPixelBlocks = function (containerEl, segments, totalCells) {
+    if (!containerEl) return;
+    const total = totalCells || 20;
+    const cells = [];
+    segments.forEach(function (seg) {
+      for (let i = 0; i < seg.count; i++) {
+        if (cells.length < total) cells.push(seg.color);
+      }
+    });
+    while (cells.length < total) cells.push('');
+    containerEl.innerHTML = cells.map(function (c) {
+      return '<span class="tvs-px-cell"' + (c ? ' style="background:' + c + ';"' : '') + '></span>';
+    }).join('');
+  };
+
+  /**
+   * Render interactive Profiling Waterfall bars for bento_precision.
+   */
+  TVS.renderWaterfall = function (containerEl, spans, budgetMs, probeEl) {
+    if (!containerEl) return;
+    let cursor = 0;
+    const rows = spans.map(function (sp, idx) {
+      const start = sp.start !== undefined ? sp.start : cursor;
+      cursor = start + sp.ms;
+      const leftPct = Math.min(96, (start / budgetMs) * 100);
+      const widthPct = Math.max(3, Math.min(100 - leftPct, (sp.ms / budgetMs) * 100));
+      return { sp: sp, idx: idx, start: start, leftPct: leftPct, widthPct: widthPct };
+    });
+
+    containerEl.innerHTML = rows.map(function (r) {
+      return (
+        '<div data-wf-idx="' + r.idx + '" style="margin-bottom:10px; cursor:pointer;">' +
+        '<div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">' +
+        '<span style="color:var(--tvs-muted);">' + r.sp.label + '</span>' +
+        '<span class="tvs-tnum" style="font-family:var(--tvs-font-mono); color:' + (r.sp.textColor || 'var(--tvs-ink)') + ';">' + r.sp.ms + ' ms</span>' +
+        '</div>' +
+        '<div style="height:20px; border-radius:6px; background:var(--tvs-bar-track); overflow:hidden;">' +
+        '<div class="tvs-wf-bar" style="height:100%; border-radius:6px; margin-left:' + r.leftPct.toFixed(1) + '%; width:' + r.widthPct.toFixed(1) + '%; background:' + r.sp.color + '; display:flex; align-items:center; padding:0 8px; font-size:10px; font-weight:700; color:' + (r.sp.barText || '#ffffff') + ';">' +
+        (r.sp.tag || '') +
+        '</div></div></div>'
+      );
+    }).join('');
+
+    if (probeEl) {
+      const show = function (idx) {
+        const r = rows[idx];
+        if (!r) return;
+        const pct = Math.round((r.sp.ms / Math.max(1, cursor)) * 100);
+        probeEl.textContent = r.sp.label + ' · 起点 ' + r.start + 'ms · 耗时 ' + r.sp.ms + 'ms（占 ' + pct + '%）' + (r.sp.note ? ' — ' + r.sp.note : '');
+      };
+      containerEl.querySelectorAll('[data-wf-idx]').forEach(function (el) {
+        const idx = Number(el.getAttribute('data-wf-idx'));
+        el.addEventListener('mouseenter', function () { show(idx); });
+        el.addEventListener('click', function () { show(idx); });
+      });
+      // Pin probe to largest bottleneck span initially (ideal for ?export=still too)
+      const bottleneck = rows.reduce(function (a, b) { return b.sp.ms > a.sp.ms ? b : a; }, rows[0]);
+      if (bottleneck) show(bottleneck.idx);
+    }
+  };
+
+  global.TVS = TVS;
+})(window);
+
+    TVS.initStillMode();
+
+    const state = { steps: 2, nativeImg: true, cudaGraph: true, rtc: true };
+
+    function updatePanel() {
+      const capMs = 46; // 曝光+传输+Rust IPC 物理基线 ~40-50ms
+      const imgMs = state.nativeImg ? 4 : 26; // libswscale vs PIL LANCZOS
+      const vlmMs = 32;
+      const denoiseMs = Math.round(state.steps * (state.cudaGraph ? 4.0 : 14.5));
+      const modelMs = vlmMs + denoiseMs;
+      const rawTotal = capMs + imgMs + modelMs;
+      const effMs = state.rtc ? Math.max(42, Math.round(rawTotal * 0.54)) : rawTotal;
+      const modelShare = Math.round((modelMs / rawTotal) * 100);
+      const smooth = effMs <= 65;
+
+      document.getElementById('lcdEff').innerHTML = String(effMs).padStart(3, '0') + ' <span style="font-size:11px;opacity:0.7;">MS</span>';
+      document.getElementById('lcdEff').style.color = smooth ? 'var(--tvs-lcd-ok)' : 'var(--tvs-lcd-warn)';
+      document.getElementById('lcdShare').textContent = modelShare + '%';
+      document.getElementById('lcdImg').innerHTML = String(imgMs).padStart(2, '0') + ' <span style="font-size:11px;opacity:0.7;">MS</span>';
+      document.getElementById('lcdStatus').textContent = smooth ? 'LOCKED SMOOTH' : 'CHUNK JITTER';
+      document.getElementById('lcdStatus').style.color = smooth ? 'var(--tvs-lcd-ok)' : 'var(--tvs-lcd-warn)';
+      document.getElementById('mainLed').setAttribute('data-state', smooth ? 'ok' : 'active');
+      document.getElementById('rawTotalTxt').textContent = 'RAW: ' + rawTotal + ' MS · K=' + state.steps;
+      document.getElementById('stepVal').textContent = 'K = ' + state.steps;
+
+      document.getElementById('segCap').style.width = ((capMs / rawTotal) * 100).toFixed(1) + '%';
+      document.getElementById('segImg').style.width = ((imgMs / rawTotal) * 100).toFixed(1) + '%';
+      document.getElementById('segMod').style.width = ((modelMs / rawTotal) * 100).toFixed(1) + '%';
+      document.getElementById('segLegend').innerHTML =
+        '<span>■ 曝光+IPC基线 ' + capMs + 'ms</span>' +
+        '<span>■ 图像缩放 ' + imgMs + 'ms</span>' +
+        '<span style="color:var(--tvs-accent);font-weight:700;">■ 模型推理 ' + modelMs + 'ms (' + modelShare + '%)</span>';
+
+      document.querySelectorAll('[data-step]').forEach(function (b) {
+        b.setAttribute('aria-pressed', Number(b.getAttribute('data-step')) === state.steps ? 'true' : 'false');
+      });
+      [['swNative', 'ledNative', state.nativeImg, 'ok'],
+       ['swGraph', 'ledGraph', state.cudaGraph, 'active'],
+       ['swRtc', 'ledRtc', state.rtc, 'active']].forEach(function (item) {
+        document.getElementById(item[0]).setAttribute('aria-pressed', item[2] ? 'true' : 'false');
+        document.getElementById(item[1]).setAttribute('data-state', item[2] ? item[3] : 'off');
+      });
+    }
+
+    document.querySelectorAll('[data-step]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.steps = Number(b.getAttribute('data-step'));
+        updatePanel();
+      });
+    });
+    document.getElementById('swNative').addEventListener('click', function () { state.nativeImg = !state.nativeImg; updatePanel(); });
+    document.getElementById('swGraph').addEventListener('click', function () { state.cudaGraph = !state.cudaGraph; updatePanel(); });
+    document.getElementById('swRtc').addEventListener('click', function () { state.rtc = !state.rtc; updatePanel(); });
+    updatePanel();
+  </script>
+</body>
+</html>

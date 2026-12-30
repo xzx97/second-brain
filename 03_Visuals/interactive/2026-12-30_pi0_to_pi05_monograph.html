@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>π0 → π0.5 (openpi) 架构演进与工程隐坑专著卡</title>
+  <style>
+/* Taste Visual Studio — Shared Base Layout, Accessibility & ?export=still Rules */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tvs-stage {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 24px 36px;
+}
+
+.tvs-tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.tvs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Pointer-capture smooth scrubber track */
+.tvs-scrubber {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.tvs-scrubber-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tvs-hairline, #d4d4d4);
+  overflow: hidden;
+}
+
+.tvs-scrubber-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tvs-accent, #555555);
+}
+
+.tvs-scrubber-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--tvs-bg, #ffffff);
+  border: 2px solid var(--tvs-accent, #555555);
+  pointer-events: none;
+}
+
+/* ?export=still clean summary snapshot mode */
+html.tvs-still .tvs-hide-still {
+  display: none !important;
+}
+
+html.tvs-still .tvs-stage {
+  padding: 24px 28px 28px;
+}
+
+@media (max-width: 640px) {
+  .tvs-stage {
+    padding: 18px 16px 24px;
+  }
+}
+
+/* Theme Tokens: eink_monograph (A3 E-Ink Monochrome LaTeX Booktabs) */
+[data-theme="eink_monograph"] {
+  --tvs-bg: #ecebe5;
+  --tvs-surface: #e3e2db;
+  --tvs-surface-active: #dad9d0;
+  --tvs-ink: #3d3d39;
+  --tvs-ink-strong: #2c2c29;
+  --tvs-muted: #6c6b65;
+  --tvs-subtle: #8b8a83;
+  --tvs-hairline: #cccbc2;
+  --tvs-accent: #4c4c47;
+  --tvs-accent-ink: #2c2c29;
+  --tvs-font-display: Georgia, "Songti SC", "Noto Serif CJK SC", "Times New Roman", serif;
+  --tvs-font-body: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  --tvs-font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --tvs-font-mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+body[data-theme="eink_monograph"] {
+  background-color: var(--tvs-bg);
+  background-image: radial-gradient(rgba(95, 92, 82, 0.05) 0.7px, transparent 0.7px);
+  background-size: 11px 11px;
+  color: var(--tvs-ink);
+  font-family: var(--tvs-font-body);
+  line-height: 1.7;
+}
+
+[data-theme="eink_monograph"] .tvs-equation {
+  background: var(--tvs-surface);
+  padding: 14px 18px;
+  text-align: center;
+  font-style: italic;
+  border-radius: 3px;
+}
+
+[data-theme="eink_monograph"] .tvs-booktabs {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--tvs-font-ui);
+}
+
+[data-theme="eink_monograph"] .tvs-booktabs thead tr {
+  border-top: 1.5px solid var(--tvs-ink-strong);
+  border-bottom: 1px solid var(--tvs-ink-strong);
+}
+
+[data-theme="eink_monograph"] .tvs-booktabs tbody {
+  border-bottom: 1.5px solid var(--tvs-ink-strong);
+}
+
+[data-theme="eink_monograph"] .tvs-booktabs th,
+[data-theme="eink_monograph"] .tvs-booktabs td {
+  padding: 8px 10px;
+  text-align: left;
+}
+
+[data-theme="eink_monograph"] .tvs-booktabs tbody tr[data-selected="true"] {
+  background: var(--tvs-surface-active);
+  font-weight: 600;
+}
+
+/* Motion Physics: eink_monograph (eink_snap — ultra-brief monochrome refresh) */
+[data-theme="eink_monograph"] .tvs-booktabs tbody tr,
+[data-theme="eink_monograph"] .tvs-drawer-btn {
+  transition: background-color 110ms ease-out, color 110ms ease-out;
+}
+
+[data-theme="eink_monograph"] .tvs-proof-body {
+  animation: tvs-eink-refresh 130ms ease-out both;
+}
+
+@keyframes tvs-eink-refresh {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="eink_monograph"] * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+  </style>
+</head>
+<body data-theme="eink_monograph" data-mode="mono">
+  <main class="tvs-stage">
+    <header style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1.5px solid var(--tvs-ink-strong);margin-bottom:20px;">
+      <div>
+        <h1 class="tvs-title" style="margin:0;font-size:24px;font-weight:400;line-height:1.3;color:var(--tvs-ink-strong);">π₀ → π₀.₅ (openpi) 架构演进与闭环工程专著</h1>
+        <p style="margin:6px 0 0;font-size:13px;font-family:var(--tvs-font-ui);color:var(--tvs-muted);">
+          Mixture-of-Transformers 双专家共享注意力 · Conditional Flow Matching · 源码级实测剖析
+        </p>
+      </div>
+      <span style="font-family:var(--tvs-font-mono);font-size:11.5px;color:var(--tvs-muted);">arXiv:2410.24164 / 2504.16054</span>
+    </header>
+
+    <section id="tvs-content" style="display:flex;flex-direction:column;gap:20px;">
+      <!-- Centered Monochrome Equation Block -->
+      <div class="tvs-equation">
+        <div style="font-size:15px;color:var(--tvs-ink-strong);">
+          x<sub>t</sub> = t · ε + (1 − t) · a , &nbsp;&nbsp; u<sub>t</sub> = ε − a , &nbsp;&nbsp; t ~ 0.999 · Beta(1.5, 1.0) + 0.001
+        </div>
+        <div style="margin-top:6px;font-style:normal;font-size:11.5px;font-family:var(--tvs-font-ui);color:var(--tvs-muted);">
+          注：openpi 源码与论文时间方向相反——源码中 t = 1 为纯噪声、t = 0 为目标动作，推理以负步长 Δt = −1/N 反向欧拉积分。
+        </div>
+      </div>
+
+      <!-- Interactive Booktabs Three-Line Architecture Evolution Table -->
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-family:var(--tvs-font-ui);font-size:12px;color:var(--tvs-muted);">
+          <span>表 1 · Physical Intelligence VLA 路线对比（<span class="tvs-hide-still">点击任意行查看对应工程深拆</span><span style="display:none;" class="tvs-show-still">核心架构对照</span>）</span>
+          <span style="font-family:var(--tvs-font-mono);">GQA: 18L · 8Q · 1KV · d=256</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="piTable" class="tvs-booktabs" style="font-size:12.5px;">
+            <thead>
+              <tr>
+                <th>模型 / 版本</th>
+                <th>动作与状态表示</th>
+                <th>时间步注入机制</th>
+                <th>核心破局与实测指标</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-row-key="ar">
+                <td>离散自回归基线 (RT-2 / OpenVLA)</td>
+                <td>256-bin 离散动作 Token</td>
+                <td>逐 Token 自回归</td>
+                <td>50Hz 易坍塌为复制上一帧；7B 串行解码延迟高</td>
+              </tr>
+              <tr data-row-key="pi0">
+                <td>π₀ (MoT 双塔流匹配)</td>
+                <td>独立连续状态 Token + 连续动作块</td>
+                <td>SinCos 嵌入拼接</td>
+                <td>2B VLM + 300M 动作专家共享 KV Cache (17.02 MB)</td>
+              </tr>
+              <tr data-row-key="pi05" data-selected="true">
+                <td>π₀.₅ (openpi 生产主力)</td>
+                <td>分位数 [q01,q99] 文本状态前缀 + 相对增量</td>
+                <td>零初始化 adaRMSNorm</td>
+                <td>知识绝缘保护 VLM 语义；全调制层强制 FP32</td>
+              </tr>
+              <tr data-row-key="eager">
+                <td>单卡 Eager BF16 实测剖析</td>
+                <td>3 相机 968 Prefix + 10 步去噪</td>
+                <td>180× 小核发射循环</td>
+                <td>总计 231 ms (P95 261 ms)：VLM 16% vs 去噪 65%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Live Selected Row Deep Dive Panel -->
+        <div id="rowDetail" style="margin-top:12px;padding:12px 15px;background:var(--tvs-surface);border-left:2px solid var(--tvs-ink-strong);font-family:var(--tvs-font-ui);font-size:13px;line-height:1.65;color:var(--tvs-ink);"></div>
+      </div>
+
+      <!-- Proof / Source-Code Pitfall Drawer -->
+      <div style="border-top:1px solid var(--tvs-hairline);padding-top:14px;">
+        <button id="pitfallBtn" type="button" class="tvs-drawer-btn tvs-hide-still" style="background:transparent;border:0;padding:0;font-family:var(--tvs-font-ui);font-size:13px;color:var(--tvs-ink-strong);text-decoration:underline;text-underline-offset:4px;cursor:pointer;" aria-expanded="false">
+          ▸ 展开 openpi 源码实测 3 大隐坑与数值对齐（Proof &amp; Audit Notes）
+        </button>
+        <div id="pitfallPanel" class="tvs-proof-body" data-still-open="true" hidden style="margin-top:10px;padding-left:14px;border-left:1.5px solid var(--tvs-muted);font-size:12.5px;line-height:1.75;color:var(--tvs-ink);">
+          <p style="margin:0 0 6px;"><em>Audit 1 · 死参数显存泄漏：</em>PyTorch 版用 <code>GemmaForCausalLM</code> 实例化 Action Expert 时仅置空 <code>embed_tokens = None</code>，遗漏了未使用的 <code>lm_head</code>（263.3M 死参数 ≈ 526 MB 显存浪费）。</p>
+          <p style="margin:0 0 6px;"><em>Audit 2 · PyTorch vs JAX 数值漂移：</em>注意力掩码与 Flow Loss 误差均 &lt; 4e-6，但高频 <code>posemb_sincos</code>（min_period=4e-3）因 PyTorch 用 FP64、JAX 默认 FP32 存在约 1.4e-4 差异。</p>
+          <p style="margin:0;"><em>Audit 3 · 腕部增强非对称约束：</em>仅对第三视角做 95% 裁剪与 ±5° 旋转，对腕部相机严禁几何旋转裁剪，以保护指尖视觉伺服几何关系。 ◻</p>
+        </div>
+      </div>
+    </section>
+
+    <style>
+      html.tvs-still .tvs-show-still { display: inline !important; }
+      code { font-family: var(--tvs-font-mono); font-size: 0.92em; background: var(--tvs-surface); padding: 1px 4px; border-radius: 2px; }
+    </style>
+  </main>
+  <script>
+/* Taste Visual Studio — Zero-Dependency Reusable Interactive Primitives (window.TVS) */
+(function (global) {
+  'use strict';
+
+  const TVS = {};
+
+  /**
+   * Detect ?export=still (or #still), mark document, and unfold still-visible disclosures.
+   */
+  TVS.initStillMode = function () {
+    const params = new URLSearchParams(global.location.search || '');
+    const isStill = params.get('export') === 'still' || global.location.hash === '#still';
+    if (isStill) {
+      document.documentElement.classList.add('tvs-still');
+      document.querySelectorAll('[data-still-open="true"]').forEach(function (el) {
+        el.hidden = false;
+        el.removeAttribute('hidden');
+      });
+    }
+    return isStill;
+  };
+
+  /**
+   * Bind light/dark or mac/gb dual-mode switches to [data-theme] container.
+   */
+  TVS.bindModeToggle = function (rootSelector) {
+    const root = rootSelector ? document.querySelector(rootSelector) : document.body;
+    if (!root) return;
+    const buttons = document.querySelectorAll('[data-set-mode]');
+    function sync(mode) {
+      root.setAttribute('data-mode', mode);
+      buttons.forEach(function (btn) {
+        const active = btn.getAttribute('data-set-mode') === mode;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        sync(btn.getAttribute('data-set-mode'));
+      });
+    });
+    const urlMode = new URLSearchParams(global.location.search || '').get('mode');
+    const initial = urlMode || root.getAttribute('data-mode');
+    if (initial) sync(initial);
+  };
+
+  /**
+   * Bind a smooth pointer-capture + keyboard-accessible scrubber that never drops drags.
+   */
+  TVS.bindScrubber = function (el, opts) {
+    if (!el) return null;
+    const min = Number(opts.min ?? 0);
+    const max = Number(opts.max ?? 100);
+    const step = Number(opts.step ?? 1);
+    let current = Number(opts.value ?? min);
+    const onChange = typeof opts.onChange === 'function' ? opts.onChange : function () {};
+
+    el.setAttribute('role', 'slider');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-valuemin', String(min));
+    el.setAttribute('aria-valuemax', String(max));
+
+    const fill = el.querySelector('.tvs-scrubber-fill');
+    const thumb = el.querySelector('.tvs-scrubber-thumb');
+
+    function clampAndSnap(val) {
+      const snapped = Math.round((val - min) / step) * step + min;
+      return Math.max(min, Math.min(max, Number(snapped.toFixed(6))));
+    }
+
+    function render(val, notify) {
+      current = clampAndSnap(val);
+      const pct = max > min ? ((current - min) / (max - min)) * 100 : 0;
+      if (fill) fill.style.width = pct + '%';
+      if (thumb) thumb.style.left = pct + '%';
+      el.setAttribute('aria-valuenow', String(current));
+      if (notify) onChange(current);
+    }
+
+    let dragging = false;
+    let rect = null;
+
+    function updateFromX(clientX) {
+      if (!rect) return;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      const next = clampAndSnap(min + ratio * (max - min));
+      if (next !== current) render(next, true);
+    }
+
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      rect = el.getBoundingClientRect();
+      dragging = true;
+      updateFromX(e.clientX);
+    });
+
+    global.addEventListener('pointermove', function (e) {
+      if (dragging) updateFromX(e.clientX);
+    });
+
+    global.addEventListener('pointerup', function () { dragging = false; });
+    global.addEventListener('pointercancel', function () { dragging = false; });
+
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        render(current + step, true);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        render(current - step, true);
+      }
+    });
+
+    render(current, false);
+    return { setValue: function (v) { render(v, false); }, getValue: function () { return current; } };
+  };
+
+  /**
+   * Bind inline academic concept terms to a quiet right-hand marginalia note slot.
+   */
+  TVS.bindMarginalia = function (notesMap, titleEl, bodyEl) {
+    const triggers = document.querySelectorAll('[data-marginalia]');
+    function activate(key) {
+      const item = notesMap[key];
+      if (!item) return;
+      if (titleEl) titleEl.textContent = item.title || '';
+      if (bodyEl) {
+        bodyEl.textContent = item.body || '';
+        bodyEl.classList.remove('tvs-marginalia-body');
+        void bodyEl.offsetWidth;
+        bodyEl.classList.add('tvs-marginalia-body');
+      }
+      triggers.forEach(function (t) {
+        const active = t.getAttribute('data-marginalia') === key;
+        t.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+    triggers.forEach(function (t) {
+      t.addEventListener('click', function () {
+        activate(t.getAttribute('data-marginalia'));
+      });
+    });
+    return { activate: activate };
+  };
+
+  /**
+   * Bind interactive Booktabs academic table row selection.
+   */
+  TVS.bindBooktabs = function (tableEl, onSelect) {
+    if (!tableEl) return;
+    const rows = Array.from(tableEl.querySelectorAll('tbody tr[data-row-key]'));
+    function selectRow(key) {
+      rows.forEach(function (tr) {
+        const sel = tr.getAttribute('data-row-key') === key;
+        tr.setAttribute('data-selected', sel ? 'true' : 'false');
+      });
+      if (typeof onSelect === 'function') onSelect(key);
+    }
+    rows.forEach(function (tr) {
+      tr.style.cursor = 'pointer';
+      tr.addEventListener('click', function () {
+        selectRow(tr.getAttribute('data-row-key'));
+      });
+    });
+    return { selectRow: selectRow };
+  };
+
+  /**
+   * Bind a simple disclosure / Proof Sketch drawer.
+   */
+  TVS.bindDrawer = function (btnEl, panelEl, openLabel, closedLabel) {
+    if (!btnEl || !panelEl) return;
+    function sync(isOpen) {
+      panelEl.hidden = !isOpen;
+      btnEl.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      btnEl.textContent = isOpen ? openLabel : closedLabel;
+    }
+    btnEl.addEventListener('click', function () {
+      sync(panelEl.hidden);
+    });
+    sync(!panelEl.hidden);
+  };
+
+  /**
+   * Render layered Ink-Wash mountain contours encoding smoothness vs. jaggedness (0..1).
+   */
+  TVS.renderInkMountain = function (svgEl, opts) {
+    if (!svgEl) return;
+    const jagged = Math.max(0, Math.min(1, Number(opts.jaggedness ?? 0.2)));
+    const label = opts.label || '';
+    const w = 560;
+    const h = 120;
+
+    function buildRidge(baseY, amp, freq, phase, isClosed) {
+      const n = 28;
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const x = (i / n) * w;
+        const smoothY = baseY - Math.sin((i / n) * Math.PI * freq + phase) * (amp * 0.45);
+        const saw = ((i % 2 === 0 ? -1 : 1) * (amp * 0.95) * (0.65 + 0.35 * Math.sin(i * 1.7 + phase)));
+        const y = smoothY + jagged * saw;
+        pts.push((i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + Math.max(16, Math.min(h - 8, y)).toFixed(1));
+      }
+      if (isClosed) pts.push('L' + w + ',' + h + ' L0,' + h + ' Z');
+      return pts.join(' ');
+    }
+
+    const farD = buildRidge(68, 22, 2.2, 0.4, true);
+    const nearD = buildRidge(84, 18, 1.8, 1.3, true);
+    const strokeD = buildRidge(70, 21, 2.2, 0.4, false);
+    const endY = Math.round(70 - jagged * 16);
+
+    svgEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svgEl.innerHTML =
+      '<defs>' +
+      '<linearGradient id="tvsInkFar" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#6F6C65" stop-opacity="0.30"/>' +
+      '<stop offset="100%" stop-color="#F4F0E6" stop-opacity="0.02"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="tvsInkNear" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#3E3C38" stop-opacity="0.48"/>' +
+      '<stop offset="100%" stop-color="#3E3C38" stop-opacity="0.06"/>' +
+      '</linearGradient>' +
+      '</defs>' +
+      '<circle cx="490" cy="28" r="14" fill="#B24C3D" opacity="' + (0.18 - jagged * 0.08).toFixed(2) + '"/>' +
+      '<path class="tvs-ink-ridge" d="' + farD + '" fill="url(#tvsInkFar)"/>' +
+      '<path class="tvs-ink-ridge" d="' + nearD + '" fill="url(#tvsInkNear)"/>' +
+      '<path class="tvs-ink-ridge" d="' + strokeD + '" fill="none" stroke="#2B2A28" stroke-width="1.35" stroke-opacity="0.65"/>' +
+      '<circle cx="' + (w - 8) + '" cy="' + endY + '" r="3.4" fill="#B24C3D"/>' +
+      (label ? '<text x="14" y="20" font-size="10.5" fill="#7D7971" font-family="ui-monospace, monospace">' + label + '</text>' : '');
+  };
+
+  /**
+   * Render discrete 8-bit pixel meter cells for retro_pixel_os.
+   */
+  TVS.renderPixelBlocks = function (containerEl, segments, totalCells) {
+    if (!containerEl) return;
+    const total = totalCells || 20;
+    const cells = [];
+    segments.forEach(function (seg) {
+      for (let i = 0; i < seg.count; i++) {
+        if (cells.length < total) cells.push(seg.color);
+      }
+    });
+    while (cells.length < total) cells.push('');
+    containerEl.innerHTML = cells.map(function (c) {
+      return '<span class="tvs-px-cell"' + (c ? ' style="background:' + c + ';"' : '') + '></span>';
+    }).join('');
+  };
+
+  /**
+   * Render interactive Profiling Waterfall bars for bento_precision.
+   */
+  TVS.renderWaterfall = function (containerEl, spans, budgetMs, probeEl) {
+    if (!containerEl) return;
+    let cursor = 0;
+    const rows = spans.map(function (sp, idx) {
+      const start = sp.start !== undefined ? sp.start : cursor;
+      cursor = start + sp.ms;
+      const leftPct = Math.min(96, (start / budgetMs) * 100);
+      const widthPct = Math.max(3, Math.min(100 - leftPct, (sp.ms / budgetMs) * 100));
+      return { sp: sp, idx: idx, start: start, leftPct: leftPct, widthPct: widthPct };
+    });
+
+    containerEl.innerHTML = rows.map(function (r) {
+      return (
+        '<div data-wf-idx="' + r.idx + '" style="margin-bottom:10px; cursor:pointer;">' +
+        '<div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">' +
+        '<span style="color:var(--tvs-muted);">' + r.sp.label + '</span>' +
+        '<span class="tvs-tnum" style="font-family:var(--tvs-font-mono); color:' + (r.sp.textColor || 'var(--tvs-ink)') + ';">' + r.sp.ms + ' ms</span>' +
+        '</div>' +
+        '<div style="height:20px; border-radius:6px; background:var(--tvs-bar-track); overflow:hidden;">' +
+        '<div class="tvs-wf-bar" style="height:100%; border-radius:6px; margin-left:' + r.leftPct.toFixed(1) + '%; width:' + r.widthPct.toFixed(1) + '%; background:' + r.sp.color + '; display:flex; align-items:center; padding:0 8px; font-size:10px; font-weight:700; color:' + (r.sp.barText || '#ffffff') + ';">' +
+        (r.sp.tag || '') +
+        '</div></div></div>'
+      );
+    }).join('');
+
+    if (probeEl) {
+      const show = function (idx) {
+        const r = rows[idx];
+        if (!r) return;
+        const pct = Math.round((r.sp.ms / Math.max(1, cursor)) * 100);
+        probeEl.textContent = r.sp.label + ' · 起点 ' + r.start + 'ms · 耗时 ' + r.sp.ms + 'ms（占 ' + pct + '%）' + (r.sp.note ? ' — ' + r.sp.note : '');
+      };
+      containerEl.querySelectorAll('[data-wf-idx]').forEach(function (el) {
+        const idx = Number(el.getAttribute('data-wf-idx'));
+        el.addEventListener('mouseenter', function () { show(idx); });
+        el.addEventListener('click', function () { show(idx); });
+      });
+      // Pin probe to largest bottleneck span initially (ideal for ?export=still too)
+      const bottleneck = rows.reduce(function (a, b) { return b.sp.ms > a.sp.ms ? b : a; }, rows[0]);
+      if (bottleneck) show(bottleneck.idx);
+    }
+  };
+
+  global.TVS = TVS;
+})(window);
+
+    TVS.initStillMode();
+
+    const DETAILS = {
+      ar: '【离散自回归局限】50 Hz 高频轨迹相邻帧变化极小，离散 Binning 交叉熵易坍塌到复制上一帧；且每控制周期串行自回归数十至上百 Token，推理延迟难以进入 50 ms 级实时闭环。',
+      pi0: '【π₀ 共享注意力破局】PaliGemma-2B (width=2048) 与 Gemma-300M 动作专家 (width=1024) 共享 18 层 GQA 空间（仅需 q_proj: 1024→2048 映射），推理期直接复用 VLM 的 17.02 MB Prefix KV Cache。',
+      pi05: '【π₀.₅ 核心演进】用 256-bin 文本状态前缀与分位数归一化 [q01,q99]→[-1,1] 抵抗传感器离群值；37 层零初始化 adaRMSNorm (116.5M 参数) 保持 FP32 精度向动作塔注入时间步 t，避免随机动作梯度冲毁 VLM 开放语义。',
+      eager: '【Eager BF16 实测瓶颈】总延迟 231 ms 中，2.5B VLM 预填充仅占 37 ms (16%)，300M 小塔 10 步去噪因 180 次小 Kernel 发射反占 150 ms (65%)。欧拉步数 10→5 仅增 0.11° 误差立省 32% 耗时，生产必开 CUDA Graph + RTC。'
+    };
+
+    const detailEl = document.getElementById('rowDetail');
+    const tableCtrl = TVS.bindBooktabs(document.getElementById('piTable'), function (key) {
+      detailEl.textContent = DETAILS[key] || '';
+    });
+    tableCtrl.selectRow('pi05');
+
+    TVS.bindDrawer(
+      document.getElementById('pitfallBtn'),
+      document.getElementById('pitfallPanel'),
+      '▾ 收起 openpi 源码实测 3 大隐坑（Proof & Audit Notes）',
+      '▸ 展开 openpi 源码实测 3 大隐坑与数值对齐（Proof & Audit Notes）'
+    );
+  </script>
+</body>
+</html>

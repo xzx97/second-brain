@@ -14,6 +14,10 @@ tags: [paper, vla, pi0, pi05, flow-matching, openpi, robotics]
 
 # $\pi_0 \to \pi_{0.5}$ (`openpi`) 架构精读与 Flow Matching VLA 闭环工程实战笔记
 
+> **视觉交互版（`eink_monograph` 电子墨水屏专著风）**：[打开离线交互页（含可点选 Booktabs 三线表与源码隐坑抽屉）](../../03_Visuals/interactive/2026-12-30_pi0_to_pi05_monograph.html)
+>
+> ![[2026-12-30_pi0_to_pi05_monograph.webp]]
+
 > 原文链接：[pi0 (arXiv:2410.24164)](https://arxiv.org/abs/2410.24164) · [FAST (arXiv:2501.09747)](https://arxiv.org/abs/2501.09747) · [pi0.5 (arXiv:2504.16054)](https://arxiv.org/abs/2504.16054) ｜ 代码仓库：[Physical-Intelligence/openpi](https://github.com/Physical-Intelligence/openpi)
 
 ## 1. 一句话核心贡献（TL;DR）

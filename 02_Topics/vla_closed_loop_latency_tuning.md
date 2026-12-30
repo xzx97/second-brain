@@ -9,6 +9,10 @@ tags: [topic, vla, latency, control, robotics]
 
 # VLA 真机闭环高延迟与抖动的毫秒级排查方法论
 
+> **视觉交互版（`industrial_hardware` 博朗/TE 工业硬件控制面板）**：[打开离线交互页（可拨动步数/静态图/RTC 物理开关）](../03_Visuals/interactive/2026-12-30_vla_latency_hardware.html)
+>
+> ![[2026-12-30_vla_latency_hardware.webp]]
+
 ## 1. 先拆全链路，避免误判底层采集层
 
 在基于动作块（Action Chunk）的闭环控制系统中，监控指标 `obs_to_send_ms`（从多路相机平均曝光时刻到动作块下发时刻）偏高时，容易误以为数据采集或 IPC 通信变慢。标准排查应严格拆成三段：

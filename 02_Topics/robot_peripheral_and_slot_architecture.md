@@ -9,6 +9,10 @@ tags: [topic, architecture, robotics, rua, agent]
 
 # 「机器人作为计算机外设」与多策略 Slot 解耦架构备忘
 
+> **视觉交互版（`editorial_atelier` 钢笔淡彩杂志风）**：[打开离线交互页（含沙漏四层协议切换）](../03_Visuals/interactive/2026-12-30_robot_peripheral_atelier.html)
+>
+> ![[2026-12-30_robot_peripheral_atelier.webp]]
+
 ## 1. 沙漏模型：把机器人抽象为计算机的「智能外设」
 
 参考计算机从专用军用机走向通用生态的演进规律（ISA / POSIX / USB / OpenGL 构成的沙漏架构），具身智能摆脱「本体 × 任务」组合爆炸的关键在于分层解耦：让通用数字大脑（LLM / Coding Agent）专注逻辑、规划与数字工具协同，而将机器人定义为标准接口的特殊外设。

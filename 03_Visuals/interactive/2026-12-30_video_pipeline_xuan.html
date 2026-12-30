@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audio-First 程序化技术讲解视频流水线</title>
+  <style>
+/* Taste Visual Studio — Shared Base Layout, Accessibility & ?export=still Rules */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tvs-stage {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 24px 36px;
+}
+
+.tvs-tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.tvs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Pointer-capture smooth scrubber track */
+.tvs-scrubber {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.tvs-scrubber-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tvs-hairline, #d4d4d4);
+  overflow: hidden;
+}
+
+.tvs-scrubber-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tvs-accent, #555555);
+}
+
+.tvs-scrubber-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--tvs-bg, #ffffff);
+  border: 2px solid var(--tvs-accent, #555555);
+  pointer-events: none;
+}
+
+/* ?export=still clean summary snapshot mode */
+html.tvs-still .tvs-hide-still {
+  display: none !important;
+}
+
+html.tvs-still .tvs-stage {
+  padding: 24px 28px 28px;
+}
+
+@media (max-width: 640px) {
+  .tvs-stage {
+    padding: 18px 16px 24px;
+  }
+}
+
+/* Theme Tokens: ink_wash_xuan (11 Raw Xuan Paper & Five-Grade Ink) */
+[data-theme="ink_wash_xuan"] {
+  --tvs-bg: #f4f0e6;
+  --tvs-surface: rgba(232, 226, 212, 0.42);
+  --tvs-ink: #383633;
+  --tvs-ink-strong: #262523;
+  --tvs-muted: #66635c;
+  --tvs-subtle: #8d8980;
+  --tvs-hairline: #ddd7c9;
+  --tvs-accent: #b24c3d;
+  --tvs-accent-soft: rgba(178, 76, 61, 0.1);
+  --tvs-ink-dark: #3e3c38;
+  --tvs-ink-mid: #6f6c65;
+  --tvs-ink-wash: #c7c1b3;
+  --tvs-font-display: "Songti SC", "Noto Serif CJK SC", "STSong", Georgia, serif;
+  --tvs-font-body: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+  --tvs-font-mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+body[data-theme="ink_wash_xuan"] {
+  background-color: var(--tvs-bg);
+  background-image:
+    radial-gradient(rgba(92, 82, 68, 0.055) 0.75px, transparent 0.75px),
+    radial-gradient(rgba(140, 128, 108, 0.04) 1px, transparent 1px);
+  background-size: 13px 13px, 29px 29px;
+  background-position: 0 0, 7px 11px;
+  color: var(--tvs-ink);
+  font-family: var(--tvs-font-body);
+  line-height: 1.8;
+}
+
+[data-theme="ink_wash_xuan"] .tvs-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid var(--tvs-accent);
+  color: var(--tvs-accent);
+  background: rgba(178, 76, 61, 0.04);
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.05;
+  cursor: pointer;
+}
+
+[data-theme="ink_wash_xuan"] .tvs-ink-btn {
+  border: 1px solid #cfc9bc;
+  background: transparent;
+  color: var(--tvs-ink-dark);
+  padding: 5px 12px;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+[data-theme="ink_wash_xuan"] .tvs-ink-btn[aria-pressed="true"] {
+  background: var(--tvs-ink-dark);
+  border-color: var(--tvs-ink-dark);
+  color: var(--tvs-bg);
+}
+
+/* Motion Physics: ink_wash_xuan (ink_bleed — slow contemplative Xuan-paper diffusion) */
+[data-theme="ink_wash_xuan"] .tvs-ink-btn,
+[data-theme="ink_wash_xuan"] .tvs-seal {
+  transition: background-color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+              color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="ink_wash_xuan"] .tvs-ink-bleed {
+  animation: tvs-ink-soak 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+[data-theme="ink_wash_xuan"] .tvs-ink-ridge {
+  transition: opacity 480ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 540ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes tvs-ink-soak {
+  from { opacity: 0.12; filter: blur(1.2px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="ink_wash_xuan"] * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    filter: none !important;
+  }
+}
+
+  </style>
+</head>
+<body data-theme="ink_wash_xuan" data-mode="xuan">
+  <main class="tvs-stage">
+    <section id="tvs-content" class="tvs-ink-bleed" style="display:flex;flex-direction:column;gap:20px;">
+      <!-- Sparse Ink-Wash Opening: Title + Single Cinnabar Seal -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:18px;">
+        <div style="max-width:650px;">
+          <h1 id="xuanTitle" style="margin:0;font-size:26px;font-weight:400;letter-spacing:0.04em;color:var(--tvs-ink-strong);">
+            音频先行 · 墨笔流帧（25+ it/s 平川之势）
+          </h1>
+          <p id="xuanSub" style="margin:8px 0 0;font-size:14px;color:var(--tvs-muted);">
+            代码驱动的数学与机器人讲解视频：先以 edge-tts 锁死时间轴真源，再以预创建静态汉字与 DecimalNumber 破除 Manim 逐帧重绘之滞，达成八倍提速与零物理幻觉。
+          </p>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">
+          <button type="button" id="sealBtn" class="tvs-seal" title="轻点朱砂印章切换优化前/后意境">八<br/>倍</button>
+          <span id="xuanSpeed" class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:12px;color:var(--tvs-accent);">25.6 it/s</span>
+        </div>
+      </div>
+
+      <!-- Dynamic Ink-Wash Mountain Silhouette Encoding Render Throughput -->
+      <div style="border-top:1px solid var(--tvs-hairline);border-bottom:1px solid var(--tvs-hairline);background:var(--tvs-surface);padding:4px 0;">
+        <svg id="inkMountain" style="width:100%;height:132px;display:block;"></svg>
+      </div>
+
+      <!-- Ink Scrubber & Route Controls -->
+      <div class="xuan-ctrl-grid" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:center;">
+        <div class="tvs-hide-still" style="grid-column:span 6;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--tvs-muted);margin-bottom:4px;">
+            <span>拨墨观势：静态化比例（消除 always_redraw 汉字重建）</span>
+            <span id="optPctTxt" class="tvs-tnum" style="font-family:var(--tvs-font-mono);color:var(--tvs-ink-strong);">100%</span>
+          </div>
+          <div id="inkScrubber" class="tvs-scrubber" aria-label="静态化优化比例">
+            <div class="tvs-scrubber-track"><div class="tvs-scrubber-fill" style="background:var(--tvs-ink-dark);"></div></div>
+            <div class="tvs-scrubber-thumb" style="border-color:var(--tvs-ink-dark);"></div>
+          </div>
+        </div>
+
+        <div style="grid-column:span 6;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;font-size:12.5px;">
+          <button type="button" class="tvs-ink-btn" data-route="audio" aria-pressed="true">Audio-First 铁律</button>
+          <button type="button" class="tvs-ink-btn" data-route="remotion" aria-pressed="false">Remotion + Three.js</button>
+          <button type="button" class="tvs-ink-btn" data-route="mujoco" aria-pressed="false">MuJoCo + Manim</button>
+        </div>
+      </div>
+
+      <!-- Poetic Technical Colophon -->
+      <div id="routeNote" style="padding:14px 16px;border-left:2px solid var(--tvs-ink-mid);background:var(--tvs-surface);font-size:13.5px;color:var(--tvs-ink);"></div>
+    </section>
+
+    <style>
+      @media (max-width: 720px) {
+        .xuan-ctrl-grid > div { grid-column: span 12 !important; justify-content: flex-start !important; }
+      }
+    </style>
+  </main>
+  <script>
+/* Taste Visual Studio — Zero-Dependency Reusable Interactive Primitives (window.TVS) */
+(function (global) {
+  'use strict';
+
+  const TVS = {};
+
+  /**
+   * Detect ?export=still (or #still), mark document, and unfold still-visible disclosures.
+   */
+  TVS.initStillMode = function () {
+    const params = new URLSearchParams(global.location.search || '');
+    const isStill = params.get('export') === 'still' || global.location.hash === '#still';
+    if (isStill) {
+      document.documentElement.classList.add('tvs-still');
+      document.querySelectorAll('[data-still-open="true"]').forEach(function (el) {
+        el.hidden = false;
+        el.removeAttribute('hidden');
+      });
+    }
+    return isStill;
+  };
+
+  /**
+   * Bind light/dark or mac/gb dual-mode switches to [data-theme] container.
+   */
+  TVS.bindModeToggle = function (rootSelector) {
+    const root = rootSelector ? document.querySelector(rootSelector) : document.body;
+    if (!root) return;
+    const buttons = document.querySelectorAll('[data-set-mode]');
+    function sync(mode) {
+      root.setAttribute('data-mode', mode);
+      buttons.forEach(function (btn) {
+        const active = btn.getAttribute('data-set-mode') === mode;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        sync(btn.getAttribute('data-set-mode'));
+      });
+    });
+    const urlMode = new URLSearchParams(global.location.search || '').get('mode');
+    const initial = urlMode || root.getAttribute('data-mode');
+    if (initial) sync(initial);
+  };
+
+  /**
+   * Bind a smooth pointer-capture + keyboard-accessible scrubber that never drops drags.
+   */
+  TVS.bindScrubber = function (el, opts) {
+    if (!el) return null;
+    const min = Number(opts.min ?? 0);
+    const max = Number(opts.max ?? 100);
+    const step = Number(opts.step ?? 1);
+    let current = Number(opts.value ?? min);
+    const onChange = typeof opts.onChange === 'function' ? opts.onChange : function () {};
+
+    el.setAttribute('role', 'slider');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-valuemin', String(min));
+    el.setAttribute('aria-valuemax', String(max));
+
+    const fill = el.querySelector('.tvs-scrubber-fill');
+    const thumb = el.querySelector('.tvs-scrubber-thumb');
+
+    function clampAndSnap(val) {
+      const snapped = Math.round((val - min) / step) * step + min;
+      return Math.max(min, Math.min(max, Number(snapped.toFixed(6))));
+    }
+
+    function render(val, notify) {
+      current = clampAndSnap(val);
+      const pct = max > min ? ((current - min) / (max - min)) * 100 : 0;
+      if (fill) fill.style.width = pct + '%';
+      if (thumb) thumb.style.left = pct + '%';
+      el.setAttribute('aria-valuenow', String(current));
+      if (notify) onChange(current);
+    }
+
+    let dragging = false;
+    let rect = null;
+
+    function updateFromX(clientX) {
+      if (!rect) return;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      const next = clampAndSnap(min + ratio * (max - min));
+      if (next !== current) render(next, true);
+    }
+
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      rect = el.getBoundingClientRect();
+      dragging = true;
+      updateFromX(e.clientX);
+    });
+
+    global.addEventListener('pointermove', function (e) {
+      if (dragging) updateFromX(e.clientX);
+    });
+
+    global.addEventListener('pointerup', function () { dragging = false; });
+    global.addEventListener('pointercancel', function () { dragging = false; });
+
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        render(current + step, true);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        render(current - step, true);
+      }
+    });
+
+    render(current, false);
+    return { setValue: function (v) { render(v, false); }, getValue: function () { return current; } };
+  };
+
+  /**
+   * Bind inline academic concept terms to a quiet right-hand marginalia note slot.
+   */
+  TVS.bindMarginalia = function (notesMap, titleEl, bodyEl) {
+    const triggers = document.querySelectorAll('[data-marginalia]');
+    function activate(key) {
+      const item = notesMap[key];
+      if (!item) return;
+      if (titleEl) titleEl.textContent = item.title || '';
+      if (bodyEl) {
+        bodyEl.textContent = item.body || '';
+        bodyEl.classList.remove('tvs-marginalia-body');
+        void bodyEl.offsetWidth;
+        bodyEl.classList.add('tvs-marginalia-body');
+      }
+      triggers.forEach(function (t) {
+        const active = t.getAttribute('data-marginalia') === key;
+        t.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+    triggers.forEach(function (t) {
+      t.addEventListener('click', function () {
+        activate(t.getAttribute('data-marginalia'));
+      });
+    });
+    return { activate: activate };
+  };
+
+  /**
+   * Bind interactive Booktabs academic table row selection.
+   */
+  TVS.bindBooktabs = function (tableEl, onSelect) {
+    if (!tableEl) return;
+    const rows = Array.from(tableEl.querySelectorAll('tbody tr[data-row-key]'));
+    function selectRow(key) {
+      rows.forEach(function (tr) {
+        const sel = tr.getAttribute('data-row-key') === key;
+        tr.setAttribute('data-selected', sel ? 'true' : 'false');
+      });
+      if (typeof onSelect === 'function') onSelect(key);
+    }
+    rows.forEach(function (tr) {
+      tr.style.cursor = 'pointer';
+      tr.addEventListener('click', function () {
+        selectRow(tr.getAttribute('data-row-key'));
+      });
+    });
+    return { selectRow: selectRow };
+  };
+
+  /**
+   * Bind a simple disclosure / Proof Sketch drawer.
+   */
+  TVS.bindDrawer = function (btnEl, panelEl, openLabel, closedLabel) {
+    if (!btnEl || !panelEl) return;
+    function sync(isOpen) {
+      panelEl.hidden = !isOpen;
+      btnEl.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      btnEl.textContent = isOpen ? openLabel : closedLabel;
+    }
+    btnEl.addEventListener('click', function () {
+      sync(panelEl.hidden);
+    });
+    sync(!panelEl.hidden);
+  };
+
+  /**
+   * Render layered Ink-Wash mountain contours encoding smoothness vs. jaggedness (0..1).
+   */
+  TVS.renderInkMountain = function (svgEl, opts) {
+    if (!svgEl) return;
+    const jagged = Math.max(0, Math.min(1, Number(opts.jaggedness ?? 0.2)));
+    const label = opts.label || '';
+    const w = 560;
+    const h = 120;
+
+    function buildRidge(baseY, amp, freq, phase, isClosed) {
+      const n = 28;
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const x = (i / n) * w;
+        const smoothY = baseY - Math.sin((i / n) * Math.PI * freq + phase) * (amp * 0.45);
+        const saw = ((i % 2 === 0 ? -1 : 1) * (amp * 0.95) * (0.65 + 0.35 * Math.sin(i * 1.7 + phase)));
+        const y = smoothY + jagged * saw;
+        pts.push((i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + Math.max(16, Math.min(h - 8, y)).toFixed(1));
+      }
+      if (isClosed) pts.push('L' + w + ',' + h + ' L0,' + h + ' Z');
+      return pts.join(' ');
+    }
+
+    const farD = buildRidge(68, 22, 2.2, 0.4, true);
+    const nearD = buildRidge(84, 18, 1.8, 1.3, true);
+    const strokeD = buildRidge(70, 21, 2.2, 0.4, false);
+    const endY = Math.round(70 - jagged * 16);
+
+    svgEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svgEl.innerHTML =
+      '<defs>' +
+      '<linearGradient id="tvsInkFar" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#6F6C65" stop-opacity="0.30"/>' +
+      '<stop offset="100%" stop-color="#F4F0E6" stop-opacity="0.02"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="tvsInkNear" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#3E3C38" stop-opacity="0.48"/>' +
+      '<stop offset="100%" stop-color="#3E3C38" stop-opacity="0.06"/>' +
+      '</linearGradient>' +
+      '</defs>' +
+      '<circle cx="490" cy="28" r="14" fill="#B24C3D" opacity="' + (0.18 - jagged * 0.08).toFixed(2) + '"/>' +
+      '<path class="tvs-ink-ridge" d="' + farD + '" fill="url(#tvsInkFar)"/>' +
+      '<path class="tvs-ink-ridge" d="' + nearD + '" fill="url(#tvsInkNear)"/>' +
+      '<path class="tvs-ink-ridge" d="' + strokeD + '" fill="none" stroke="#2B2A28" stroke-width="1.35" stroke-opacity="0.65"/>' +
+      '<circle cx="' + (w - 8) + '" cy="' + endY + '" r="3.4" fill="#B24C3D"/>' +
+      (label ? '<text x="14" y="20" font-size="10.5" fill="#7D7971" font-family="ui-monospace, monospace">' + label + '</text>' : '');
+  };
+
+  /**
+   * Render discrete 8-bit pixel meter cells for retro_pixel_os.
+   */
+  TVS.renderPixelBlocks = function (containerEl, segments, totalCells) {
+    if (!containerEl) return;
+    const total = totalCells || 20;
+    const cells = [];
+    segments.forEach(function (seg) {
+      for (let i = 0; i < seg.count; i++) {
+        if (cells.length < total) cells.push(seg.color);
+      }
+    });
+    while (cells.length < total) cells.push('');
+    containerEl.innerHTML = cells.map(function (c) {
+      return '<span class="tvs-px-cell"' + (c ? ' style="background:' + c + ';"' : '') + '></span>';
+    }).join('');
+  };
+
+  /**
+   * Render interactive Profiling Waterfall bars for bento_precision.
+   */
+  TVS.renderWaterfall = function (containerEl, spans, budgetMs, probeEl) {
+    if (!containerEl) return;
+    let cursor = 0;
+    const rows = spans.map(function (sp, idx) {
+      const start = sp.start !== undefined ? sp.start : cursor;
+      cursor = start + sp.ms;
+      const leftPct = Math.min(96, (start / budgetMs) * 100);
+      const widthPct = Math.max(3, Math.min(100 - leftPct, (sp.ms / budgetMs) * 100));
+      return { sp: sp, idx: idx, start: start, leftPct: leftPct, widthPct: widthPct };
+    });
+
+    containerEl.innerHTML = rows.map(function (r) {
+      return (
+        '<div data-wf-idx="' + r.idx + '" style="margin-bottom:10px; cursor:pointer;">' +
+        '<div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">' +
+        '<span style="color:var(--tvs-muted);">' + r.sp.label + '</span>' +
+        '<span class="tvs-tnum" style="font-family:var(--tvs-font-mono); color:' + (r.sp.textColor || 'var(--tvs-ink)') + ';">' + r.sp.ms + ' ms</span>' +
+        '</div>' +
+        '<div style="height:20px; border-radius:6px; background:var(--tvs-bar-track); overflow:hidden;">' +
+        '<div class="tvs-wf-bar" style="height:100%; border-radius:6px; margin-left:' + r.leftPct.toFixed(1) + '%; width:' + r.widthPct.toFixed(1) + '%; background:' + r.sp.color + '; display:flex; align-items:center; padding:0 8px; font-size:10px; font-weight:700; color:' + (r.sp.barText || '#ffffff') + ';">' +
+        (r.sp.tag || '') +
+        '</div></div></div>'
+      );
+    }).join('');
+
+    if (probeEl) {
+      const show = function (idx) {
+        const r = rows[idx];
+        if (!r) return;
+        const pct = Math.round((r.sp.ms / Math.max(1, cursor)) * 100);
+        probeEl.textContent = r.sp.label + ' · 起点 ' + r.start + 'ms · 耗时 ' + r.sp.ms + 'ms（占 ' + pct + '%）' + (r.sp.note ? ' — ' + r.sp.note : '');
+      };
+      containerEl.querySelectorAll('[data-wf-idx]').forEach(function (el) {
+        const idx = Number(el.getAttribute('data-wf-idx'));
+        el.addEventListener('mouseenter', function () { show(idx); });
+        el.addEventListener('click', function () { show(idx); });
+      });
+      // Pin probe to largest bottleneck span initially (ideal for ?export=still too)
+      const bottleneck = rows.reduce(function (a, b) { return b.sp.ms > a.sp.ms ? b : a; }, rows[0]);
+      if (bottleneck) show(bottleneck.idx);
+    }
+  };
+
+  global.TVS = TVS;
+})(window);
+
+    TVS.initStillMode();
+
+    const ROUTES = {
+      audio: '【Audio-First 时间轴唯一真源】先以 edge-tts 合成中文旁白并用 ffprobe 测出每句精确时长落盘 timeline.json，再驱动动画帧区间与短句字幕；全片开渲前必抽 3–4 张关键帧拼图自查裁切、重叠与组合符缺字（如 x̂）。',
+      remotion: '【路线 A · Remotion + Three.js + KaTeX】适于机械臂雅可比矩阵、可操作度椭球、奇异点坍缩与 SE(3) 姿态变换；无头 Chrome 借 swangle / angle-egl 实现秒级关键帧渲染，几何精度 100% 可控。',
+      mujoco: '【路线 B · MuJoCo GPU EGL + Manim + FFmpeg】真实物理引擎离屏渲染无穿模轨迹，右侧 Manim 同步驱动概率分布与公式演化；预创建静态中文 + DecimalNumber 刷新可将渲染由 ~3 it/s 跃升至 25+ it/s。'
+    };
+
+    const inkState = { optPct: 100, route: 'audio' };
+    let scrubCtrl = null;
+
+    function renderXuan() {
+      const ratio = inkState.optPct / 100; // 0 = naive always_redraw (3 it/s), 1 = static + DecimalNumber (25.6 it/s)
+      const speed = (3.1 + 22.5 * ratio).toFixed(1);
+      const smooth = ratio >= 0.7;
+
+      document.getElementById('xuanTitle').textContent = smooth
+        ? '音频先行 · 墨笔流帧（' + speed + ' it/s 平川之势）'
+        : '逐帧重绘 · 渲染阻滞（' + speed + ' it/s 险峰之困）';
+      document.getElementById('xuanSpeed').textContent = speed + ' it/s';
+      document.getElementById('optPctTxt').textContent = inkState.optPct + '%';
+      document.getElementById('sealBtn').innerHTML = smooth ? '八<br/>倍' : '滞<br/>顿';
+      document.getElementById('routeNote').textContent = ROUTES[inkState.route] || ROUTES.audio;
+
+      document.querySelectorAll('[data-route]').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-route') === inkState.route ? 'true' : 'false');
+      });
+
+      TVS.renderInkMountain(document.getElementById('inkMountain'), {
+        jaggedness: 1 - ratio * 0.92,
+        label: 'MANIM 吞吐 ' + speed + ' it/s · ' + (smooth ? '预创建静态汉字 + DecimalNumber' : 'always_redraw 每帧重建 Pango Text')
+      });
+    }
+
+    scrubCtrl = TVS.bindScrubber(document.getElementById('inkScrubber'), {
+      min: 0,
+      max: 100,
+      step: 5,
+      value: 100,
+      onChange: function (v) { inkState.optPct = v; renderXuan(); }
+    });
+
+    document.getElementById('sealBtn').addEventListener('click', function () {
+      inkState.optPct = inkState.optPct >= 70 ? 0 : 100;
+      if (scrubCtrl) scrubCtrl.setValue(inkState.optPct);
+      renderXuan();
+    });
+
+    document.querySelectorAll('[data-route]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        inkState.route = b.getAttribute('data-route');
+        renderXuan();
+      });
+    });
+
+    renderXuan();
+  </script>
+</body>
+</html>

@@ -9,6 +9,10 @@ tags: [topic, vla, flow-matching, ood, dagger]
 
 # Flow Matching VLA 的「离线 Loss 陷阱」与偏心视觉伺服数据闭环
 
+> **视觉交互版（`academic_sage` 日/夜低对比学术风）**：[打开离线交互页（含漏斗滑块与眉批）](../03_Visuals/interactive/2026-12-30_flow_matching_loss_trap.html)
+>
+> ![[2026-12-30_flow_matching_loss_trap.webp]]
+
 ## 1. 反直觉实验现象：Loss 升高，闭环 OOD 成功率反而暴涨
 
 在多目标语言条件抓取的仿真微调闭环实验中，出现了一个极具指导价值的反直觉对照：

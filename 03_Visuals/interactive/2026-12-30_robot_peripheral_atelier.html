@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Robot Peripheral Protocol 与多策略 Slot 解耦架构</title>
+  <style>
+/* Taste Visual Studio — Shared Base Layout, Accessibility & ?export=still Rules */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tvs-stage {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 24px 36px;
+}
+
+.tvs-tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.tvs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Pointer-capture smooth scrubber track */
+.tvs-scrubber {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.tvs-scrubber-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tvs-hairline, #d4d4d4);
+  overflow: hidden;
+}
+
+.tvs-scrubber-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tvs-accent, #555555);
+}
+
+.tvs-scrubber-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--tvs-bg, #ffffff);
+  border: 2px solid var(--tvs-accent, #555555);
+  pointer-events: none;
+}
+
+/* ?export=still clean summary snapshot mode */
+html.tvs-still .tvs-hide-still {
+  display: none !important;
+}
+
+html.tvs-still .tvs-stage {
+  padding: 24px 28px 28px;
+}
+
+@media (max-width: 640px) {
+  .tvs-stage {
+    padding: 18px 16px 24px;
+  }
+}
+
+/* Theme Tokens: editorial_atelier (13 Editorial Line-and-Wash Magazine) */
+[data-theme="editorial_atelier"] {
+  --tvs-bg: #f6f3eb;
+  --tvs-surface: #faf8f3;
+  --tvs-ink: #262422;
+  --tvs-ink-strong: #1c1b19;
+  --tvs-muted: #5b5750;
+  --tvs-subtle: #827c72;
+  --tvs-hairline: #dad4c7;
+  --tvs-accent: #b84a39;
+  --tvs-accent-wash: rgba(184, 74, 57, 0.14);
+  --tvs-ochre: #c6a468;
+  --tvs-wash-grey: #5f6264;
+  --tvs-font-en-italic: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  --tvs-font-zh-song: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", Georgia, serif;
+  --tvs-font-body: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --tvs-font-mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+body[data-theme="editorial_atelier"] {
+  background-color: var(--tvs-bg);
+  background-image: radial-gradient(rgba(130, 118, 98, 0.045) 0.7px, transparent 0.7px);
+  background-size: 12px 12px;
+  color: var(--tvs-ink);
+  font-family: var(--tvs-font-body);
+  line-height: 1.7;
+}
+
+[data-theme="editorial_atelier"] .tvs-en-italic {
+  font-family: var(--tvs-font-en-italic);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+[data-theme="editorial_atelier"] .tvs-zh-song {
+  font-family: var(--tvs-font-zh-song);
+  font-weight: 700;
+}
+
+[data-theme="editorial_atelier"] .tvs-rust-rule {
+  width: 40px;
+  height: 2.5px;
+  background-color: var(--tvs-accent);
+  border: 0;
+  margin: 0;
+}
+
+[data-theme="editorial_atelier"] .tvs-underline-tab {
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid var(--tvs-hairline);
+  padding: 2px 0 4px;
+  color: var(--tvs-subtle);
+  cursor: pointer;
+}
+
+[data-theme="editorial_atelier"] .tvs-underline-tab[aria-selected="true"] {
+  border-bottom-color: var(--tvs-accent);
+  color: var(--tvs-ink-strong);
+  font-weight: 600;
+}
+
+/* Motion Physics: editorial_atelier (pen_and_wash — fineliner draw + soft watercolor bloom) */
+[data-theme="editorial_atelier"] .tvs-underline-tab {
+  transition: border-color 220ms ease-out, color 220ms ease-out;
+}
+
+[data-theme="editorial_atelier"] .tvs-pen-stroke {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: tvs-pen-draw 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+[data-theme="editorial_atelier"] .tvs-wash-layer {
+  animation: tvs-wash-bloom 520ms ease-out both;
+  transition: height 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease-out;
+}
+
+@keyframes tvs-pen-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes tvs-wash-bloom {
+  from { opacity: 0.15; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+html.tvs-still [data-theme="editorial_atelier"] .tvs-pen-stroke {
+  stroke-dashoffset: 0 !important;
+  animation: none !important;
+}
+
+html.tvs-still [data-theme="editorial_atelier"] .tvs-wash-layer {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="editorial_atelier"] * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  [data-theme="editorial_atelier"] .tvs-pen-stroke {
+    stroke-dashoffset: 0 !important;
+  }
+}
+
+  </style>
+</head>
+<body data-theme="editorial_atelier" data-mode="cream">
+  <main class="tvs-stage">
+    <section id="tvs-content" class="tvs-atelier-grid" style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,1fr);gap:36px;align-items:center;">
+      <!-- Left Editorial Column (Zero box cages, generous cream margin) -->
+      <div style="display:flex;flex-direction:column;gap:16px;min-width:0;">
+        <h1 style="margin:0;font-size:36px;line-height:1.18;color:var(--tvs-ink-strong);">
+          <span class="tvs-en-italic">Robot</span> <span class="tvs-zh-song">作为计算机外设</span><br/>
+          <span class="tvs-zh-song">与</span> <span class="tvs-en-italic">Slot-Skill</span> <span class="tvs-zh-song">解耦</span>
+        </h1>
+
+        <hr class="tvs-rust-rule" />
+
+        <div style="font-size:16px;font-weight:700;color:var(--tvs-ink);letter-spacing:-0.01em;">
+          用沙漏协议跳出「本体 × 任务」组合爆炸
+        </div>
+
+        <p style="margin:0;font-size:13.5px;color:var(--tvs-muted);max-width:52ch;">
+          类比 ISA / POSIX / USB 构成的通用计算沙漏：让大模型 Agent 专注规划与编排，把机器人本体抽象为暴露四层极简契约的智能外设；长程多模型混编时以标准 Slot 隔离执行器边界，根除跨权重状态机双跳。
+        </p>
+
+        <!-- Quiet Editorial Underline Switcher for 4 Protocol Planes -->
+        <div style="padding-top:6px;">
+          <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:13px;margin-bottom:12px;">
+            <button type="button" class="tvs-underline-tab" data-plane="manifest" aria-selected="true">Manifest</button>
+            <button type="button" class="tvs-underline-tab" data-plane="skills" aria-selected="false">Primitives &amp; Skills</button>
+            <button type="button" class="tvs-underline-tab" data-plane="interrupts" aria-selected="false">Interrupts</button>
+            <button type="button" class="tvs-underline-tab" data-plane="safety" aria-selected="false">Safety Envelope</button>
+          </div>
+          <div id="planeTitle" style="font-size:14px;font-weight:700;color:var(--tvs-ink-strong);margin-bottom:4px;"></div>
+          <p id="planeDesc" style="margin:0;font-size:13px;color:var(--tvs-muted);max-width:54ch;"></p>
+        </div>
+
+        <!-- Bottom Anti-Double-Skip Rule Line -->
+        <div style="margin-top:8px;padding-top:14px;border-top:1px solid var(--tvs-hairline);font-size:12.5px;color:var(--tvs-muted);">
+          <strong style="color:var(--tvs-accent);">跨权重防双跳铁律：</strong>
+          人工或调度器跨越不同模型/执行器切换 Slot 时，必须显式隔离旧执行器残留 <code>Done</code> 信号，禁止新 Slot 刚切入即被陈旧完成态消费而连跳两步。
+        </div>
+      </div>
+
+      <!-- Right: Pen-and-Ink + Translucent Watercolor Hourglass Spot Illustration -->
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <svg id="hourglassSvg" viewBox="0 0 280 290" style="width:100%;max-width:290px;height:auto;overflow:visible;">
+          <defs>
+            <filter id="atelierWc" x="-12%" y="-12%" width="124%" height="124%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" seed="11" result="noise"/>
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.6" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+            <linearGradient id="wcTerra" x1="0" y1="0" x2="0.2" y2="1">
+              <stop offset="0%" stop-color="#B84A39" stop-opacity="0.92"/>
+              <stop offset="100%" stop-color="#C96450" stop-opacity="0.82"/>
+            </linearGradient>
+            <linearGradient id="wcInk" x1="0" y1="0" x2="0.3" y2="1">
+              <stop offset="0%" stop-color="#4A4D4F" stop-opacity="0.58"/>
+              <stop offset="100%" stop-color="#B5B7B5" stop-opacity="0.20"/>
+            </linearGradient>
+            <linearGradient id="wcOchre" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#D2B376" stop-opacity="0.68"/>
+              <stop offset="100%" stop-color="#B68F4D" stop-opacity="0.40"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Top Funnel: General Digital Brain / Agent Ecosystem (Ink Watercolor Wash) -->
+          <polygon class="tvs-wash-layer" points="22,24 258,24 182,120 98,120" fill="url(#wcInk)" filter="url(#atelierWc)"/>
+          <polygon class="tvs-pen-stroke" points="22,24 258,24 182,120 98,120" fill="none" stroke="#2D2B28" stroke-width="1.2"/>
+          <text x="140" y="56" text-anchor="middle" font-size="11.5" fill="#1C1B19" class="tvs-en-italic">Digital Brain &amp; Agent</text>
+          <text x="140" y="75" text-anchor="middle" font-size="9.5" fill="#5B5750">LLM 规划 · 任务编排 · 数字工具</text>
+
+          <!-- Narrow Waist: Robot Peripheral Protocol (Terracotta Watercolor Focal Band) -->
+          <rect id="waistWash" class="tvs-wash-layer" x="78" y="122" width="124" height="44" rx="4" fill="url(#wcTerra)" filter="url(#atelierWc)"/>
+          <rect class="tvs-pen-stroke" x="78" y="122" width="124" height="44" fill="none" stroke="#2D2B28" stroke-width="1.25"/>
+          <text id="waistLabel" x="140" y="142" text-anchor="middle" font-size="11" font-weight="700" fill="#FAF8F3">RPP · Manifest</text>
+          <text x="140" y="157" text-anchor="middle" font-size="9.5" fill="#FAF8F3">标准外设极简协议层</text>
+
+          <!-- Bottom Funnel: Heterogeneous Robot Bodies & Skills (Warm Ochre Watercolor Wash) -->
+          <polygon class="tvs-wash-layer" points="98,168 182,168 258,262 22,262" fill="url(#wcOchre)" filter="url(#atelierWc)"/>
+          <polygon class="tvs-pen-stroke" points="98,168 182,168 258,262 22,262" fill="none" stroke="#2D2B28" stroke-width="1.2"/>
+          <text x="140" y="216" text-anchor="middle" font-size="11.5" fill="#1C1B19" class="tvs-en-italic">Slot-Skill Executors</text>
+          <text x="140" y="235" text-anchor="middle" font-size="9.5" fill="#463E32">VLA 多权重 · RL · 几何原语 · 急停底线</text>
+
+          <!-- Delicate Fineliner Margin Annotations -->
+          <line class="tvs-pen-stroke" x1="208" y1="144" x2="254" y2="144" stroke="#B84A39" stroke-width="1"/>
+          <circle cx="208" cy="144" r="2.5" fill="#B84A39"/>
+          <text x="256" y="147" font-size="9.5" fill="#B84A39">腰部窄契约</text>
+        </svg>
+
+        <div style="font-size:11px;font-family:var(--tvs-font-mono);color:var(--tvs-subtle);text-align:center;">
+          FIG. HOURGLASS — MANIFEST · SKILLS · INTERRUPTS · SAFETY
+        </div>
+      </div>
+    </section>
+
+    <style>
+      code { font-family: var(--tvs-font-mono); font-size: 0.92em; color: var(--tvs-ink-strong); }
+      @media (max-width: 720px) {
+        .tvs-atelier-grid { grid-template-columns: 1fr !important; gap: 24px !important; }
+      }
+    </style>
+  </main>
+  <script>
+/* Taste Visual Studio — Zero-Dependency Reusable Interactive Primitives (window.TVS) */
+(function (global) {
+  'use strict';
+
+  const TVS = {};
+
+  /**
+   * Detect ?export=still (or #still), mark document, and unfold still-visible disclosures.
+   */
+  TVS.initStillMode = function () {
+    const params = new URLSearchParams(global.location.search || '');
+    const isStill = params.get('export') === 'still' || global.location.hash === '#still';
+    if (isStill) {
+      document.documentElement.classList.add('tvs-still');
+      document.querySelectorAll('[data-still-open="true"]').forEach(function (el) {
+        el.hidden = false;
+        el.removeAttribute('hidden');
+      });
+    }
+    return isStill;
+  };
+
+  /**
+   * Bind light/dark or mac/gb dual-mode switches to [data-theme] container.
+   */
+  TVS.bindModeToggle = function (rootSelector) {
+    const root = rootSelector ? document.querySelector(rootSelector) : document.body;
+    if (!root) return;
+    const buttons = document.querySelectorAll('[data-set-mode]');
+    function sync(mode) {
+      root.setAttribute('data-mode', mode);
+      buttons.forEach(function (btn) {
+        const active = btn.getAttribute('data-set-mode') === mode;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        sync(btn.getAttribute('data-set-mode'));
+      });
+    });
+    const urlMode = new URLSearchParams(global.location.search || '').get('mode');
+    const initial = urlMode || root.getAttribute('data-mode');
+    if (initial) sync(initial);
+  };
+
+  /**
+   * Bind a smooth pointer-capture + keyboard-accessible scrubber that never drops drags.
+   */
+  TVS.bindScrubber = function (el, opts) {
+    if (!el) return null;
+    const min = Number(opts.min ?? 0);
+    const max = Number(opts.max ?? 100);
+    const step = Number(opts.step ?? 1);
+    let current = Number(opts.value ?? min);
+    const onChange = typeof opts.onChange === 'function' ? opts.onChange : function () {};
+
+    el.setAttribute('role', 'slider');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-valuemin', String(min));
+    el.setAttribute('aria-valuemax', String(max));
+
+    const fill = el.querySelector('.tvs-scrubber-fill');
+    const thumb = el.querySelector('.tvs-scrubber-thumb');
+
+    function clampAndSnap(val) {
+      const snapped = Math.round((val - min) / step) * step + min;
+      return Math.max(min, Math.min(max, Number(snapped.toFixed(6))));
+    }
+
+    function render(val, notify) {
+      current = clampAndSnap(val);
+      const pct = max > min ? ((current - min) / (max - min)) * 100 : 0;
+      if (fill) fill.style.width = pct + '%';
+      if (thumb) thumb.style.left = pct + '%';
+      el.setAttribute('aria-valuenow', String(current));
+      if (notify) onChange(current);
+    }
+
+    let dragging = false;
+    let rect = null;
+
+    function updateFromX(clientX) {
+      if (!rect) return;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      const next = clampAndSnap(min + ratio * (max - min));
+      if (next !== current) render(next, true);
+    }
+
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      rect = el.getBoundingClientRect();
+      dragging = true;
+      updateFromX(e.clientX);
+    });
+
+    global.addEventListener('pointermove', function (e) {
+      if (dragging) updateFromX(e.clientX);
+    });
+
+    global.addEventListener('pointerup', function () { dragging = false; });
+    global.addEventListener('pointercancel', function () { dragging = false; });
+
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        render(current + step, true);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        render(current - step, true);
+      }
+    });
+
+    render(current, false);
+    return { setValue: function (v) { render(v, false); }, getValue: function () { return current; } };
+  };
+
+  /**
+   * Bind inline academic concept terms to a quiet right-hand marginalia note slot.
+   */
+  TVS.bindMarginalia = function (notesMap, titleEl, bodyEl) {
+    const triggers = document.querySelectorAll('[data-marginalia]');
+    function activate(key) {
+      const item = notesMap[key];
+      if (!item) return;
+      if (titleEl) titleEl.textContent = item.title || '';
+      if (bodyEl) {
+        bodyEl.textContent = item.body || '';
+        bodyEl.classList.remove('tvs-marginalia-body');
+        void bodyEl.offsetWidth;
+        bodyEl.classList.add('tvs-marginalia-body');
+      }
+      triggers.forEach(function (t) {
+        const active = t.getAttribute('data-marginalia') === key;
+        t.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+    triggers.forEach(function (t) {
+      t.addEventListener('click', function () {
+        activate(t.getAttribute('data-marginalia'));
+      });
+    });
+    return { activate: activate };
+  };
+
+  /**
+   * Bind interactive Booktabs academic table row selection.
+   */
+  TVS.bindBooktabs = function (tableEl, onSelect) {
+    if (!tableEl) return;
+    const rows = Array.from(tableEl.querySelectorAll('tbody tr[data-row-key]'));
+    function selectRow(key) {
+      rows.forEach(function (tr) {
+        const sel = tr.getAttribute('data-row-key') === key;
+        tr.setAttribute('data-selected', sel ? 'true' : 'false');
+      });
+      if (typeof onSelect === 'function') onSelect(key);
+    }
+    rows.forEach(function (tr) {
+      tr.style.cursor = 'pointer';
+      tr.addEventListener('click', function () {
+        selectRow(tr.getAttribute('data-row-key'));
+      });
+    });
+    return { selectRow: selectRow };
+  };
+
+  /**
+   * Bind a simple disclosure / Proof Sketch drawer.
+   */
+  TVS.bindDrawer = function (btnEl, panelEl, openLabel, closedLabel) {
+    if (!btnEl || !panelEl) return;
+    function sync(isOpen) {
+      panelEl.hidden = !isOpen;
+      btnEl.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      btnEl.textContent = isOpen ? openLabel : closedLabel;
+    }
+    btnEl.addEventListener('click', function () {
+      sync(panelEl.hidden);
+    });
+    sync(!panelEl.hidden);
+  };
+
+  /**
+   * Render layered Ink-Wash mountain contours encoding smoothness vs. jaggedness (0..1).
+   */
+  TVS.renderInkMountain = function (svgEl, opts) {
+    if (!svgEl) return;
+    const jagged = Math.max(0, Math.min(1, Number(opts.jaggedness ?? 0.2)));
+    const label = opts.label || '';
+    const w = 560;
+    const h = 120;
+
+    function buildRidge(baseY, amp, freq, phase, isClosed) {
+      const n = 28;
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const x = (i / n) * w;
+        const smoothY = baseY - Math.sin((i / n) * Math.PI * freq + phase) * (amp * 0.45);
+        const saw = ((i % 2 === 0 ? -1 : 1) * (amp * 0.95) * (0.65 + 0.35 * Math.sin(i * 1.7 + phase)));
+        const y = smoothY + jagged * saw;
+        pts.push((i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + Math.max(16, Math.min(h - 8, y)).toFixed(1));
+      }
+      if (isClosed) pts.push('L' + w + ',' + h + ' L0,' + h + ' Z');
+      return pts.join(' ');
+    }
+
+    const farD = buildRidge(68, 22, 2.2, 0.4, true);
+    const nearD = buildRidge(84, 18, 1.8, 1.3, true);
+    const strokeD = buildRidge(70, 21, 2.2, 0.4, false);
+    const endY = Math.round(70 - jagged * 16);
+
+    svgEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svgEl.innerHTML =
+      '<defs>' +
+      '<linearGradient id="tvsInkFar" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#6F6C65" stop-opacity="0.30"/>' +
+      '<stop offset="100%" stop-color="#F4F0E6" stop-opacity="0.02"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="tvsInkNear" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#3E3C38" stop-opacity="0.48"/>' +
+      '<stop offset="100%" stop-color="#3E3C38" stop-opacity="0.06"/>' +
+      '</linearGradient>' +
+      '</defs>' +
+      '<circle cx="490" cy="28" r="14" fill="#B24C3D" opacity="' + (0.18 - jagged * 0.08).toFixed(2) + '"/>' +
+      '<path class="tvs-ink-ridge" d="' + farD + '" fill="url(#tvsInkFar)"/>' +
+      '<path class="tvs-ink-ridge" d="' + nearD + '" fill="url(#tvsInkNear)"/>' +
+      '<path class="tvs-ink-ridge" d="' + strokeD + '" fill="none" stroke="#2B2A28" stroke-width="1.35" stroke-opacity="0.65"/>' +
+      '<circle cx="' + (w - 8) + '" cy="' + endY + '" r="3.4" fill="#B24C3D"/>' +
+      (label ? '<text x="14" y="20" font-size="10.5" fill="#7D7971" font-family="ui-monospace, monospace">' + label + '</text>' : '');
+  };
+
+  /**
+   * Render discrete 8-bit pixel meter cells for retro_pixel_os.
+   */
+  TVS.renderPixelBlocks = function (containerEl, segments, totalCells) {
+    if (!containerEl) return;
+    const total = totalCells || 20;
+    const cells = [];
+    segments.forEach(function (seg) {
+      for (let i = 0; i < seg.count; i++) {
+        if (cells.length < total) cells.push(seg.color);
+      }
+    });
+    while (cells.length < total) cells.push('');
+    containerEl.innerHTML = cells.map(function (c) {
+      return '<span class="tvs-px-cell"' + (c ? ' style="background:' + c + ';"' : '') + '></span>';
+    }).join('');
+  };
+
+  /**
+   * Render interactive Profiling Waterfall bars for bento_precision.
+   */
+  TVS.renderWaterfall = function (containerEl, spans, budgetMs, probeEl) {
+    if (!containerEl) return;
+    let cursor = 0;
+    const rows = spans.map(function (sp, idx) {
+      const start = sp.start !== undefined ? sp.start : cursor;
+      cursor = start + sp.ms;
+      const leftPct = Math.min(96, (start / budgetMs) * 100);
+      const widthPct = Math.max(3, Math.min(100 - leftPct, (sp.ms / budgetMs) * 100));
+      return { sp: sp, idx: idx, start: start, leftPct: leftPct, widthPct: widthPct };
+    });
+
+    containerEl.innerHTML = rows.map(function (r) {
+      return (
+        '<div data-wf-idx="' + r.idx + '" style="margin-bottom:10px; cursor:pointer;">' +
+        '<div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">' +
+        '<span style="color:var(--tvs-muted);">' + r.sp.label + '</span>' +
+        '<span class="tvs-tnum" style="font-family:var(--tvs-font-mono); color:' + (r.sp.textColor || 'var(--tvs-ink)') + ';">' + r.sp.ms + ' ms</span>' +
+        '</div>' +
+        '<div style="height:20px; border-radius:6px; background:var(--tvs-bar-track); overflow:hidden;">' +
+        '<div class="tvs-wf-bar" style="height:100%; border-radius:6px; margin-left:' + r.leftPct.toFixed(1) + '%; width:' + r.widthPct.toFixed(1) + '%; background:' + r.sp.color + '; display:flex; align-items:center; padding:0 8px; font-size:10px; font-weight:700; color:' + (r.sp.barText || '#ffffff') + ';">' +
+        (r.sp.tag || '') +
+        '</div></div></div>'
+      );
+    }).join('');
+
+    if (probeEl) {
+      const show = function (idx) {
+        const r = rows[idx];
+        if (!r) return;
+        const pct = Math.round((r.sp.ms / Math.max(1, cursor)) * 100);
+        probeEl.textContent = r.sp.label + ' · 起点 ' + r.start + 'ms · 耗时 ' + r.sp.ms + 'ms（占 ' + pct + '%）' + (r.sp.note ? ' — ' + r.sp.note : '');
+      };
+      containerEl.querySelectorAll('[data-wf-idx]').forEach(function (el) {
+        const idx = Number(el.getAttribute('data-wf-idx'));
+        el.addEventListener('mouseenter', function () { show(idx); });
+        el.addEventListener('click', function () { show(idx); });
+      });
+      // Pin probe to largest bottleneck span initially (ideal for ?export=still too)
+      const bottleneck = rows.reduce(function (a, b) { return b.sp.ms > a.sp.ms ? b : a; }, rows[0]);
+      if (bottleneck) show(bottleneck.idx);
+    }
+  };
+
+  global.TVS = TVS;
+})(window);
+
+    TVS.initStillMode();
+
+    const PLANES = {
+      manifest: {
+        waist: 'RPP · Manifest',
+        title: '① Manifest — 本体自描述清单',
+        desc: '向数字大脑声明自由度拓扑、相机与触觉传感器清单、坐标系基准及当前已挂载的可插拔 Skill 列表，避免上层编排硬编码具体硬件型号。'
+      },
+      skills: {
+        waist: 'RPP · Slot-Skills',
+        title: '② Primitives & Neural Skills — 统一可插拔执行契约',
+        desc: '将确定性几何原语、RL 控制器与多套 VLA 权重抽象为同构 Skill，挂接到任务流 Slot，显式声明观测契约、超时阈值与退出条件。'
+      },
+      interrupts: {
+        waist: 'RPP · Interrupts',
+        title: '③ Interrupts & Telemetry — 异步遥测与物理中断码',
+        desc: '持续上报低开销状态流，并在碰撞、掉物、限位接近或感知丢帧时主动抛出标准化硬件中断信号，打断慢速上层规划转入恢复态。'
+      },
+      safety: {
+        waist: 'RPP · Safety Wall',
+        title: '④ Safety Envelope — 不可覆盖的硬实时安全包络',
+        desc: '驻留于底层控制核的关节限位、速度斜坡、力矩阻尼与物理急停守卫——无论上层 Agent 输出何种指令，绝对不可越权绕过。'
+      }
+    };
+
+    const tabs = document.querySelectorAll('[data-plane]');
+    const titleEl = document.getElementById('planeTitle');
+    const descEl = document.getElementById('planeDesc');
+    const waistLabel = document.getElementById('waistLabel');
+
+    function setPlane(key) {
+      const p = PLANES[key] || PLANES.manifest;
+      titleEl.textContent = p.title;
+      descEl.textContent = p.desc;
+      if (waistLabel) waistLabel.textContent = p.waist;
+      tabs.forEach(function (btn) {
+        btn.setAttribute('aria-selected', btn.getAttribute('data-plane') === key ? 'true' : 'false');
+      });
+    }
+    tabs.forEach(function (btn) {
+      btn.addEventListener('click', function () { setPlane(btn.getAttribute('data-plane')); });
+    });
+    setPlane('skills');
+  </script>
+</body>
+</html>

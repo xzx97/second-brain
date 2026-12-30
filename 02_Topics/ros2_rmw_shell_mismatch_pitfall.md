@@ -9,6 +9,10 @@ tags: [topic, ros2, dds, networking, troubleshooting]
 
 # ROS 2 多机部署中异构 Shell 导致的 RMW 静默断联排查清单
 
+> **视觉交互版（`retro_pixel_os` Classic OS ↔ GameBoy 复古像素诊断机）**：[打开离线交互页（可切换 Shell/显式导出与双复古皮肤）](../03_Visuals/interactive/2026-12-30_ros2_rmw_pixel_triage.html)
+>
+> ![[2026-12-30_ros2_rmw_pixel_triage.webp]]
+
 ## 1. 典型故障症状
 
 - 机器人端硬件节点进程均已正常拉起、无明显报错日志，相机等个别模块甚至还能看到数据；

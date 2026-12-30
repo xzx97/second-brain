@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>离线内网 Chrony NTP 主从同步与漂移排查</title>
+  <style>
+/* Taste Visual Studio — Shared Base Layout, Accessibility & ?export=still Rules */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tvs-stage {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px 24px 36px;
+}
+
+.tvs-tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.tvs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Pointer-capture smooth scrubber track */
+.tvs-scrubber {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.tvs-scrubber-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tvs-hairline, #d4d4d4);
+  overflow: hidden;
+}
+
+.tvs-scrubber-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tvs-accent, #555555);
+}
+
+.tvs-scrubber-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--tvs-bg, #ffffff);
+  border: 2px solid var(--tvs-accent, #555555);
+  pointer-events: none;
+}
+
+/* ?export=still clean summary snapshot mode */
+html.tvs-still .tvs-hide-still {
+  display: none !important;
+}
+
+html.tvs-still .tvs-stage {
+  padding: 24px 28px 28px;
+}
+
+@media (max-width: 640px) {
+  .tvs-stage {
+    padding: 18px 16px 24px;
+  }
+}
+
+/* Theme Tokens: bento_precision (03 Apple Bento Light <-> 06 Linear Precision Dark) */
+:root,
+[data-theme="bento_precision"][data-mode="light"] {
+  --tvs-bg: #f5f5f7;
+  --tvs-surface: #ffffff;
+  --tvs-surface-subtle: #ececf0;
+  --tvs-hero-bg: linear-gradient(135deg, #0f766e, #059669);
+  --tvs-hero-warn-bg: linear-gradient(135deg, #1e293b, #334155);
+  --tvs-ink: #1d1d1f;
+  --tvs-ink-strong: #111113;
+  --tvs-muted: #6e6e73;
+  --tvs-hairline: rgba(0, 0, 0, 0.08);
+  --tvs-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  --tvs-accent: #0071e3;
+  --tvs-accent-soft: #ebf5ff;
+  --tvs-ok: #059669;
+  --tvs-warn: #d9304f;
+  --tvs-bar-track: #e8e8ed;
+  --tvs-radius: 16px;
+  --tvs-font-body: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --tvs-font-mono: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+[data-theme="bento_precision"][data-mode="dark"] {
+  --tvs-bg: #0b0d12;
+  --tvs-surface: #12151e;
+  --tvs-surface-subtle: #191d29;
+  --tvs-hero-bg: linear-gradient(135deg, #0d3b38, #125648);
+  --tvs-hero-warn-bg: linear-gradient(135deg, #1a1f2e, #252b3d);
+  --tvs-ink: #f1f5f9;
+  --tvs-ink-strong: #ffffff;
+  --tvs-muted: #94a3b8;
+  --tvs-hairline: rgba(255, 255, 255, 0.09);
+  --tvs-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --tvs-accent: #818cf8;
+  --tvs-accent-soft: rgba(99, 102, 241, 0.18);
+  --tvs-ok: #34d399;
+  --tvs-warn: #fb7185;
+  --tvs-bar-track: rgba(255, 255, 255, 0.06);
+}
+
+body[data-theme="bento_precision"] {
+  background-color: var(--tvs-bg);
+  color: var(--tvs-ink);
+  font-family: var(--tvs-font-body);
+  line-height: 1.55;
+}
+
+body[data-theme="bento_precision"][data-mode="dark"] {
+  background-image: radial-gradient(640px circle at 18% 0%, rgba(99, 132, 255, 0.13), transparent 58%);
+}
+
+[data-theme="bento_precision"] .tvs-tile {
+  background: var(--tvs-surface);
+  border: 1px solid var(--tvs-hairline);
+  border-radius: var(--tvs-radius);
+  box-shadow: var(--tvs-shadow);
+}
+
+[data-theme="bento_precision"] .tvs-pill-group {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--tvs-surface-subtle);
+}
+
+[data-theme="bento_precision"] .tvs-pill-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 11px;
+  background: transparent;
+  color: var(--tvs-muted);
+  cursor: pointer;
+}
+
+[data-theme="bento_precision"] .tvs-pill-btn[aria-pressed="true"],
+[data-theme="bento_precision"] .tvs-pill-btn[aria-selected="true"] {
+  background: var(--tvs-surface);
+  color: var(--tvs-ink-strong);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-weight: 600;
+}
+
+/* Motion Physics: bento_precision (crisp_precision — engineered deceleration) */
+[data-theme="bento_precision"] .tvs-pill-btn,
+[data-theme="bento_precision"] .tvs-tile {
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="bento_precision"] .tvs-wf-bar {
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              margin-left 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="bento_precision"] * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+  </style>
+</head>
+<body data-theme="bento_precision" data-mode="light">
+  <main class="tvs-stage">
+    <header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;">
+      <div>
+        <h1 class="tvs-title" style="margin:0;font-size:22px;font-weight:700;letter-spacing:-0.02em;color:var(--tvs-ink-strong);">离线内网 Chrony NTP 主从同步与漂移排查</h1>
+        <p style="margin:4px 0 0;font-size:13px;color:var(--tvs-muted);">孤岛局域网 local stratum 10 架构 · 漂移收敛速率对照 · 双场景无冲突配置</p>
+      </div>
+      <div class="tvs-pill-group tvs-hide-still">
+        <button type="button" class="tvs-pill-btn tvs-mode-btn" data-set-mode="light" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;">
+          <span style="width:9px;height:9px;border-radius:99px;background:#f5f5f7;border:1px solid #999;"></span>便当浅色
+        </button>
+        <button type="button" class="tvs-pill-btn tvs-mode-btn" data-set-mode="dark" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;">
+          <span style="width:9px;height:9px;border-radius:99px;background:#0b0d12;border:1px solid #818cf8;"></span>Linear 暗黑
+        </button>
+      </div>
+    </header>
+
+    <section id="tvs-content" class="tvs-bento-grid" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;">
+      <!-- Hero KPI Tile -->
+      <div class="tvs-tile" id="heroTile" style="grid-column:span 5;padding:18px;color:#ffffff;display:flex;flex-direction:column;justify-content:space-between;background:var(--tvs-hero-bg);">
+        <div style="font-size:12px;opacity:0.85;">当前模式收敛耗时（初始偏差 <span id="heroDrift">18.0</span> s）</div>
+        <div id="heroTime" class="tvs-tnum" style="font-family:var(--tvs-font-mono);font-size:38px;font-weight:700;margin:10px 0;line-height:1.05;">&lt; 1 <span style="font-size:15px;font-weight:400;">sec</span></div>
+        <div id="heroNote" style="font-size:12px;opacity:0.9;">makestep 1.0 3 瞬时步进对齐 · 偏差压至 &lt; 1 ms</div>
+      </div>
+
+      <!-- Interactive Drift & Strategy Control Tile -->
+      <div class="tvs-tile" style="grid-column:span 7;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <span style="font-size:13px;font-weight:600;color:var(--tvs-ink-strong);">时钟偏差模拟与对齐策略</span>
+          <div class="tvs-pill-group">
+            <button type="button" class="tvs-pill-btn" id="btnSlew" aria-pressed="false" style="font-size:11.5px;">渐进 Slew (~95ms/s)</button>
+            <button type="button" class="tvs-pill-btn" id="btnStep" aria-pressed="true" style="font-size:11.5px;">makestep 瞬时对齐</button>
+          </div>
+        </div>
+
+        <div class="tvs-hide-still">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--tvs-muted);margin-bottom:4px;">
+            <span>模拟断网开机时钟漂移（导致 obs_age_ms 虚假超时）</span>
+            <span id="driftVal" class="tvs-tnum" style="font-family:var(--tvs-font-mono);color:var(--tvs-accent);font-weight:600;">18.0 s</span>
+          </div>
+          <div id="driftScrubber" class="tvs-scrubber" aria-label="时钟偏差秒数">
+            <div class="tvs-scrubber-track"><div class="tvs-scrubber-fill"></div></div>
+            <div class="tvs-scrubber-thumb"></div>
+          </div>
+        </div>
+
+        <div id="wfContainer"></div>
+        <div id="wfProbe" style="font-size:11.5px;font-family:var(--tvs-font-mono);color:var(--tvs-muted);padding-top:6px;border-top:1px solid var(--tvs-hairline);"></div>
+      </div>
+
+      <!-- 3 Asymmetric Engineering Bento Cards -->
+      <div class="tvs-tile" style="grid-column:span 4;padding:15px;">
+        <div style="font-size:11px;color:var(--tvs-muted);">主控机 NTP Master</div>
+        <div style="font-size:14px;font-weight:700;margin:4px 0;color:var(--tvs-ink-strong);">local stratum 10</div>
+        <div style="font-size:12px;color:var(--tvs-muted);line-height:1.55;">同时保留上游 server 与 <code>allow &lt;ROBOT_LAN_SUBNET&gt;</code>，连数采机追上游，离线自动退守孤岛主时钟。</div>
+      </div>
+      <div class="tvs-tile" style="grid-column:span 4;padding:15px;">
+        <div style="font-size:11px;color:var(--tvs-warn);font-weight:600;">高频回归隐坑</div>
+        <div style="font-size:14px;font-weight:700;margin:4px 0;color:var(--tvs-ink-strong);">.disabled 配置重命名</div>
+        <div style="font-size:12px;color:var(--tvs-muted);line-height:1.55;">镜像回滚或切机脚本常把 <code>/etc/chrony/conf.d/</code> 下配置改名禁用，导致 UDP 123 关闭、帧龄瞬间漂移数十秒。</div>
+      </div>
+      <div class="tvs-tile" style="grid-column:span 4;padding:15px;">
+        <div style="font-size:11px;color:var(--tvs-muted);">两行必查排障命令</div>
+        <div style="font-family:var(--tvs-font-mono);font-size:11px;color:var(--tvs-accent);margin-top:6px;line-height:1.65;">
+          chronyc sources -v &amp;&amp; chronyc tracking<br/>
+          ss -ulnp | grep :123
+        </div>
+        <div style="font-size:11px;color:var(--tvs-muted);margin-top:4px;">确认出现 <code>^* &lt;MASTER_IP&gt;</code> 且 <code>Reach = 377</code></div>
+      </div>
+    </section>
+
+    <style>
+      code { font-family: var(--tvs-font-mono); font-size: 0.9em; }
+      @media (max-width: 760px) {
+        .tvs-bento-grid > div { grid-column: span 12 !important; }
+      }
+    </style>
+  </main>
+  <script>
+/* Taste Visual Studio — Zero-Dependency Reusable Interactive Primitives (window.TVS) */
+(function (global) {
+  'use strict';
+
+  const TVS = {};
+
+  /**
+   * Detect ?export=still (or #still), mark document, and unfold still-visible disclosures.
+   */
+  TVS.initStillMode = function () {
+    const params = new URLSearchParams(global.location.search || '');
+    const isStill = params.get('export') === 'still' || global.location.hash === '#still';
+    if (isStill) {
+      document.documentElement.classList.add('tvs-still');
+      document.querySelectorAll('[data-still-open="true"]').forEach(function (el) {
+        el.hidden = false;
+        el.removeAttribute('hidden');
+      });
+    }
+    return isStill;
+  };
+
+  /**
+   * Bind light/dark or mac/gb dual-mode switches to [data-theme] container.
+   */
+  TVS.bindModeToggle = function (rootSelector) {
+    const root = rootSelector ? document.querySelector(rootSelector) : document.body;
+    if (!root) return;
+    const buttons = document.querySelectorAll('[data-set-mode]');
+    function sync(mode) {
+      root.setAttribute('data-mode', mode);
+      buttons.forEach(function (btn) {
+        const active = btn.getAttribute('data-set-mode') === mode;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        sync(btn.getAttribute('data-set-mode'));
+      });
+    });
+    const urlMode = new URLSearchParams(global.location.search || '').get('mode');
+    const initial = urlMode || root.getAttribute('data-mode');
+    if (initial) sync(initial);
+  };
+
+  /**
+   * Bind a smooth pointer-capture + keyboard-accessible scrubber that never drops drags.
+   */
+  TVS.bindScrubber = function (el, opts) {
+    if (!el) return null;
+    const min = Number(opts.min ?? 0);
+    const max = Number(opts.max ?? 100);
+    const step = Number(opts.step ?? 1);
+    let current = Number(opts.value ?? min);
+    const onChange = typeof opts.onChange === 'function' ? opts.onChange : function () {};
+
+    el.setAttribute('role', 'slider');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-valuemin', String(min));
+    el.setAttribute('aria-valuemax', String(max));
+
+    const fill = el.querySelector('.tvs-scrubber-fill');
+    const thumb = el.querySelector('.tvs-scrubber-thumb');
+
+    function clampAndSnap(val) {
+      const snapped = Math.round((val - min) / step) * step + min;
+      return Math.max(min, Math.min(max, Number(snapped.toFixed(6))));
+    }
+
+    function render(val, notify) {
+      current = clampAndSnap(val);
+      const pct = max > min ? ((current - min) / (max - min)) * 100 : 0;
+      if (fill) fill.style.width = pct + '%';
+      if (thumb) thumb.style.left = pct + '%';
+      el.setAttribute('aria-valuenow', String(current));
+      if (notify) onChange(current);
+    }
+
+    let dragging = false;
+    let rect = null;
+
+    function updateFromX(clientX) {
+      if (!rect) return;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      const next = clampAndSnap(min + ratio * (max - min));
+      if (next !== current) render(next, true);
+    }
+
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      rect = el.getBoundingClientRect();
+      dragging = true;
+      updateFromX(e.clientX);
+    });
+
+    global.addEventListener('pointermove', function (e) {
+      if (dragging) updateFromX(e.clientX);
+    });
+
+    global.addEventListener('pointerup', function () { dragging = false; });
+    global.addEventListener('pointercancel', function () { dragging = false; });
+
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        render(current + step, true);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        render(current - step, true);
+      }
+    });
+
+    render(current, false);
+    return { setValue: function (v) { render(v, false); }, getValue: function () { return current; } };
+  };
+
+  /**
+   * Bind inline academic concept terms to a quiet right-hand marginalia note slot.
+   */
+  TVS.bindMarginalia = function (notesMap, titleEl, bodyEl) {
+    const triggers = document.querySelectorAll('[data-marginalia]');
+    function activate(key) {
+      const item = notesMap[key];
+      if (!item) return;
+      if (titleEl) titleEl.textContent = item.title || '';
+      if (bodyEl) {
+        bodyEl.textContent = item.body || '';
+        bodyEl.classList.remove('tvs-marginalia-body');
+        void bodyEl.offsetWidth;
+        bodyEl.classList.add('tvs-marginalia-body');
+      }
+      triggers.forEach(function (t) {
+        const active = t.getAttribute('data-marginalia') === key;
+        t.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+    triggers.forEach(function (t) {
+      t.addEventListener('click', function () {
+        activate(t.getAttribute('data-marginalia'));
+      });
+    });
+    return { activate: activate };
+  };
+
+  /**
+   * Bind interactive Booktabs academic table row selection.
+   */
+  TVS.bindBooktabs = function (tableEl, onSelect) {
+    if (!tableEl) return;
+    const rows = Array.from(tableEl.querySelectorAll('tbody tr[data-row-key]'));
+    function selectRow(key) {
+      rows.forEach(function (tr) {
+        const sel = tr.getAttribute('data-row-key') === key;
+        tr.setAttribute('data-selected', sel ? 'true' : 'false');
+      });
+      if (typeof onSelect === 'function') onSelect(key);
+    }
+    rows.forEach(function (tr) {
+      tr.style.cursor = 'pointer';
+      tr.addEventListener('click', function () {
+        selectRow(tr.getAttribute('data-row-key'));
+      });
+    });
+    return { selectRow: selectRow };
+  };
+
+  /**
+   * Bind a simple disclosure / Proof Sketch drawer.
+   */
+  TVS.bindDrawer = function (btnEl, panelEl, openLabel, closedLabel) {
+    if (!btnEl || !panelEl) return;
+    function sync(isOpen) {
+      panelEl.hidden = !isOpen;
+      btnEl.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      btnEl.textContent = isOpen ? openLabel : closedLabel;
+    }
+    btnEl.addEventListener('click', function () {
+      sync(panelEl.hidden);
+    });
+    sync(!panelEl.hidden);
+  };
+
+  /**
+   * Render layered Ink-Wash mountain contours encoding smoothness vs. jaggedness (0..1).
+   */
+  TVS.renderInkMountain = function (svgEl, opts) {
+    if (!svgEl) return;
+    const jagged = Math.max(0, Math.min(1, Number(opts.jaggedness ?? 0.2)));
+    const label = opts.label || '';
+    const w = 560;
+    const h = 120;
+
+    function buildRidge(baseY, amp, freq, phase, isClosed) {
+      const n = 28;
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const x = (i / n) * w;
+        const smoothY = baseY - Math.sin((i / n) * Math.PI * freq + phase) * (amp * 0.45);
+        const saw = ((i % 2 === 0 ? -1 : 1) * (amp * 0.95) * (0.65 + 0.35 * Math.sin(i * 1.7 + phase)));
+        const y = smoothY + jagged * saw;
+        pts.push((i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + Math.max(16, Math.min(h - 8, y)).toFixed(1));
+      }
+      if (isClosed) pts.push('L' + w + ',' + h + ' L0,' + h + ' Z');
+      return pts.join(' ');
+    }
+
+    const farD = buildRidge(68, 22, 2.2, 0.4, true);
+    const nearD = buildRidge(84, 18, 1.8, 1.3, true);
+    const strokeD = buildRidge(70, 21, 2.2, 0.4, false);
+    const endY = Math.round(70 - jagged * 16);
+
+    svgEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svgEl.innerHTML =
+      '<defs>' +
+      '<linearGradient id="tvsInkFar" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#6F6C65" stop-opacity="0.30"/>' +
+      '<stop offset="100%" stop-color="#F4F0E6" stop-opacity="0.02"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="tvsInkNear" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#3E3C38" stop-opacity="0.48"/>' +
+      '<stop offset="100%" stop-color="#3E3C38" stop-opacity="0.06"/>' +
+      '</linearGradient>' +
+      '</defs>' +
+      '<circle cx="490" cy="28" r="14" fill="#B24C3D" opacity="' + (0.18 - jagged * 0.08).toFixed(2) + '"/>' +
+      '<path class="tvs-ink-ridge" d="' + farD + '" fill="url(#tvsInkFar)"/>' +
+      '<path class="tvs-ink-ridge" d="' + nearD + '" fill="url(#tvsInkNear)"/>' +
+      '<path class="tvs-ink-ridge" d="' + strokeD + '" fill="none" stroke="#2B2A28" stroke-width="1.35" stroke-opacity="0.65"/>' +
+      '<circle cx="' + (w - 8) + '" cy="' + endY + '" r="3.4" fill="#B24C3D"/>' +
+      (label ? '<text x="14" y="20" font-size="10.5" fill="#7D7971" font-family="ui-monospace, monospace">' + label + '</text>' : '');
+  };
+
+  /**
+   * Render discrete 8-bit pixel meter cells for retro_pixel_os.
+   */
+  TVS.renderPixelBlocks = function (containerEl, segments, totalCells) {
+    if (!containerEl) return;
+    const total = totalCells || 20;
+    const cells = [];
+    segments.forEach(function (seg) {
+      for (let i = 0; i < seg.count; i++) {
+        if (cells.length < total) cells.push(seg.color);
+      }
+    });
+    while (cells.length < total) cells.push('');
+    containerEl.innerHTML = cells.map(function (c) {
+      return '<span class="tvs-px-cell"' + (c ? ' style="background:' + c + ';"' : '') + '></span>';
+    }).join('');
+  };
+
+  /**
+   * Render interactive Profiling Waterfall bars for bento_precision.
+   */
+  TVS.renderWaterfall = function (containerEl, spans, budgetMs, probeEl, unit) {
+    if (!containerEl) return;
+    const u = unit || 'ms';
+    let cursor = 0;
+    const rows = spans.map(function (sp, idx) {
+      const start = sp.start !== undefined ? sp.start : cursor;
+      cursor = start + sp.ms;
+      const leftPct = Math.min(96, (start / budgetMs) * 100);
+      const widthPct = Math.max(8, Math.min(100 - leftPct, (sp.ms / budgetMs) * 100));
+      return { sp: sp, idx: idx, start: start, leftPct: leftPct, widthPct: widthPct };
+    });
+
+    containerEl.innerHTML = rows.map(function (r) {
+      return (
+        '<div data-wf-idx="' + r.idx + '" style="margin-bottom:10px; cursor:pointer;">' +
+        '<div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">' +
+        '<span style="color:var(--tvs-muted);">' + r.sp.label + '</span>' +
+        '<span class="tvs-tnum" style="font-family:var(--tvs-font-mono); color:' + (r.sp.textColor || 'var(--tvs-ink)') + ';">' + r.sp.ms + ' ' + u + '</span>' +
+        '</div>' +
+        '<div style="height:20px; border-radius:6px; background:var(--tvs-bar-track); overflow:hidden;">' +
+        '<div class="tvs-wf-bar" style="height:100%; border-radius:6px; margin-left:' + r.leftPct.toFixed(1) + '%; width:' + r.widthPct.toFixed(1) + '%; background:' + r.sp.color + '; display:flex; align-items:center; padding:0 8px; font-size:10px; font-weight:700; white-space:nowrap; color:' + (r.sp.barText || '#ffffff') + ';">' +
+        (r.sp.tag || '') +
+        '</div></div></div>'
+      );
+    }).join('');
+
+    if (probeEl) {
+      const show = function (idx) {
+        const r = rows[idx];
+        if (!r) return;
+        const pct = Math.round((r.sp.ms / Math.max(1, cursor)) * 100);
+        probeEl.textContent = r.sp.label + ' · 耗时 ' + r.sp.ms + ' ' + u + '（相对占比 ' + pct + '%）' + (r.sp.note ? ' — ' + r.sp.note : '');
+      };
+      containerEl.querySelectorAll('[data-wf-idx]').forEach(function (el) {
+        const idx = Number(el.getAttribute('data-wf-idx'));
+        el.addEventListener('mouseenter', function () { show(idx); });
+        el.addEventListener('click', function () { show(idx); });
+      });
+      // Pin probe to largest bottleneck span initially (ideal for ?export=still too)
+      const bottleneck = rows.reduce(function (a, b) { return b.sp.ms > a.sp.ms ? b : a; }, rows[0]);
+      if (bottleneck) show(bottleneck.idx);
+    }
+  };
+
+  global.TVS = TVS;
+})(window);
+
+    TVS.initStillMode();
+    TVS.bindModeToggle('body[data-theme]');
+
+    const state = { driftSec: 18, useMakestep: true };
+
+    function renderChron() {
+      const slewSec = Math.round(state.driftSec / 0.095); // ~95 ms/s slew rate
+      const activeSec = state.useMakestep ? 1 : slewSec;
+
+      document.getElementById('heroDrift').textContent = state.driftSec.toFixed(1);
+      document.getElementById('driftVal').textContent = state.driftSec.toFixed(1) + ' s';
+      document.getElementById('heroTime').innerHTML = state.useMakestep
+        ? '&lt; 1 <span style="font-size:15px;font-weight:400;">sec</span>'
+        : slewSec + ' <span style="font-size:15px;font-weight:400;">sec</span>';
+      document.getElementById('heroNote').textContent = state.useMakestep
+        ? 'makestep 1.0 3 瞬时步进对齐 · 避开实时控制循环执行'
+        : '渐进 slew 速率仅 ~95 ms/s，' + state.driftSec.toFixed(1) + 's 漂移需等待约 ' + (slewSec / 60).toFixed(1) + ' 分钟';
+      document.getElementById('heroTile').style.background = state.useMakestep
+        ? 'var(--tvs-hero-bg)'
+        : 'var(--tvs-hero-warn-bg)';
+
+      document.getElementById('btnSlew').setAttribute('aria-pressed', state.useMakestep ? 'false' : 'true');
+      document.getElementById('btnStep').setAttribute('aria-pressed', state.useMakestep ? 'true' : 'false');
+
+      const budget = Math.max(200, slewSec + 20);
+      TVS.renderWaterfall(
+        document.getElementById('wfContainer'),
+        [
+          {
+            label: '01. chronyc makestep 瞬时步进',
+            start: 0,
+            ms: 1,
+            color: 'var(--tvs-ok)',
+            tag: '<1s',
+            note: '非控制期瞬时归零，立即消除 obs_age_ms 虚假超时'
+          },
+          {
+            label: '02. 默认渐进 Slew 收敛耗时（秒）',
+            start: 0,
+            ms: slewSec,
+            color: state.useMakestep ? 'var(--tvs-accent)' : 'var(--tvs-warn)',
+            tag: slewSec + 's (~' + (slewSec / 60).toFixed(1) + 'min)',
+            note: '大偏差下约 90–100 ms/s 慢追，现场排障极易误以为未锁源'
+          }
+        ],
+        budget,
+        document.getElementById('wfProbe'),
+        's'
+      );
+    }
+
+    TVS.bindScrubber(document.getElementById('driftScrubber'), {
+      min: 1,
+      max: 30,
+      step: 1,
+      value: 18,
+      onChange: function (v) { state.driftSec = v; renderChron(); }
+    });
+    document.getElementById('btnSlew').addEventListener('click', function () { state.useMakestep = false; renderChron(); });
+    document.getElementById('btnStep').addEventListener('click', function () { state.useMakestep = true; renderChron(); });
+    renderChron();
+  </script>
+</body>
+</html>

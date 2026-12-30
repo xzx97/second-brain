@@ -9,6 +9,10 @@ tags: [topic, video, manim, remotion, mujoco, workflow]
 
 # 代码驱动的数学/物理/机器人讲解视频流水线（Audio-First）
 
+> **视觉交互版（`ink_wash_xuan` 水墨宣纸淡墨山水）**：[打开离线交互页（拨墨观势体验 Manim 八倍提速山形变化）](../03_Visuals/interactive/2026-12-30_video_pipeline_xuan.html)
+>
+> ![[2026-12-30_video_pipeline_xuan.webp]]
+
 ## 1. 为什么硬核技术科普应选「代码驱动」而非像素级视频生成？
 
 数学推导、坐标系变换、机器人运动学与滤波算法对几何精度和因果一致性要求极高，像素级生成模型容易出现公式乱码与物理幻觉。采用代码驱动的程序化动画可实现 **100% 几何可控、公式矢量高清、零边际成本反复微调**。

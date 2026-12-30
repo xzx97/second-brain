@@ -9,6 +9,10 @@ tags: [topic, linux, chrony, ntp, robotics, ops]
 
 # 机器人离线内网多机 Chrony NTP 主从时钟同步与漂移排查
 
+> **视觉交互版（`bento_precision` 便当浅色 ↔ Linear 暗黑双态）**：[打开离线交互页（含漂移收敛模拟器与瀑布流探针）](../03_Visuals/interactive/2026-12-30_chrony_ntp_bento.html)
+>
+> ![[2026-12-30_chrony_ntp_bento.webp]]
+
 ## 1. 为什么几十秒级时钟漂移会直接击穿真机闭环监控？
 
 在「板载主控机 ↔ 独立 GPU 推理机」直连的离线局域网架构中，传感器曝光时间戳（Header Stamp）由板载机打标，而推理延迟统计、观测帧龄（`obs_age_ms`）与超时熔断判定往往在推理机侧用本机 `wall clock` 做差值。一旦两侧未锁定同一 NTP 时钟源，即使硬件直连延迟仅数毫秒，系统时钟漂移几十秒也会导致监控报出数万毫秒虚假帧龄或触发安全超时拦截。
