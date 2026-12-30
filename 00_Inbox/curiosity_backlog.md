@@ -19,6 +19,7 @@
 | `待挖` | **Flow Matching 离线 Loss 陷阱与「偏心视觉伺服纠偏」的 Bayes 熵下限** | 仿真多色抓取 OOD 成功率从 80% 跃升至 97.8% 实验 | 注入受控偏心悬停与纠偏示教后，尽管离线 Flow Loss 因条件分布熵下限反而更高，但闭环 OOD 成功率大幅提升——揭示了状态覆盖与恢复轨迹（Recovery DAgger）的底层价值 | 从条件向量场期望误差推导多峰/扰动数据的 Bayes 熵下界，总结面向真机遥操作的最小成本纠偏采数范式 |
 | `待挖` | **VLA 推理期 CUDA Graph / `torch.compile` 消除小 Kernel Launch 瓶颈** | `openpi` 源码精读与单卡 Eager BF16 耗时剖析 | 实测 300M 动作专家 10 步去噪在 Eager 模式下因 180 次小 Kernel Launch 反占 65% 延迟（远超 2.5B VLM Prefill 的 16%）；打通静态图捕获是真机压低 VLA 延迟至 50 ms 级的关键护城河 | 在去噪循环外层对比 `torch.compile(mode="reduce-overhead")` 与显式 `CUDAGraph`，用 `torch.profiler` 量化 CPU Launch 空泡消除收益 |
 | `待挖` | **机器人推理与高频传感器录像的零拷贝异步解耦（Zero-Copy Async Telemetry）** | 30Hz 相机实录掉成 ~3Hz 卡顿日志的零阻塞改造 | 把录像与遥测采集从策略步进循环解耦，通过共享只读缓冲区回调在零阻塞推理下保真留存原生 30Hz/200Hz 数据，是事后逐帧归因与数据飞轮回流的关键基建 | 对比 Rust `Arc<Vec<u8>>` 广播通道与共享内存 RingBuffer 在多路高频视频落盘时的背压（Backpressure）与防丢帧策略 |
+| `待挖` | **多传感器异构时间戳对齐（NTP 时钟偏差 vs 相机管线固有相位差）** | 新推理机多相机倒挂与跨流百毫秒偏差实测 | 即使主从机 NTP 误差归零，多路相机仍常因驱动打标时机（SOF 曝光 vs 用户态读取）和编解码链路差异存在 >100 ms 相对相位差，直接决定 30Hz 高频 VLA 的观测对齐上限 | 用外部快速运动/闪烁标定源实测各路相机相对本体关节的固有管线延迟，区分并建立独立于 NTP 的 Sensor Offset 补偿表 |
 
 ---
 
@@ -31,11 +32,13 @@
 | `观察` | **AI Agent 时代的极简终端阅读与调试工具栈** | 终端工作站升级与插件内存泄漏排查 | 写代码重心向 Agent 迁移后，梳理以高速阅读、LSP 跳转、终端预览和零泄漏长驻会话为核心的 Neovim/Yazi/复用器配置哲学 |
 | `观察` | **人机协同实时轨迹平滑微调（Shared Autonomy Smooth Nudging）** | 双臂耦合周期轨迹在线 6-DOF 位置微调实践 | 梳理策略执行期叠加热调偏移时，限速斜坡与五次多项式平滑切入如何兼顾实时响应、加速度连续与双臂刚体保姿约束 |
 | `观察` | **滚动平铺桌面体系与 Wayland/X11 研发兼容性权衡（Niri vs GNOME PaperWM）** | Ubuntu 24.04 Niri / GNOME PaperWM + theme-switch 工作站演进 | 总结水平滚动工作区（论文 × 源码 × 终端并排零挤压）、`chezmoi` 跨机复现，以及 Wayland 下 OGRE/GLX 与 X11 会议投屏兼容边界的工程选型 |
-| `观察` | **代码驱动的数学/物理/机器人讲解视频流水线（Audio-First + Remotion / MuJoCo+Manim）** | 雅可比矩阵与卡尔曼滤波 1080p 双原型视频实测 | 拒绝不可控的像素视频生成，用「TTS 音频先行时间轴 JSON + Three.js/MuJoCo 真实仿真 + Manim 8x 提速技巧 + 关键帧视觉自检」将费曼学习法工程化 |
 | `观察` | **Agent 工程化闭环护栏设计（短会话冷启动 + Hooks 拦截 + 领域 Skill 复利）** | 开发者 Agent 工作流全景诊断（高建设度 × 低闭环度） | 探索「1 特性/故障 = 1 短会话（30k–100k 上下文黄金区）+ 外部状态文件冷启动 + `hooks.json` 安全拦截」的个人 AI 杠杆闭环 |
 
 ---
 
 ## ✅ 已深挖毕业（归档至 `02_Topics/`）
 
+- `2026-12-29` — [代码驱动的数学/物理/机器人讲解视频流水线（Audio-First）](../02_Topics/programmatic_tech_video_pipeline.md)（已同步封装为 `code-video-explainer` Skill 并产出 1080p Blender 实片）
+- `2026-12-29` — 批量毕业 6 篇工程专题：[VLA 延迟调优](../02_Topics/vla_closed_loop_latency_tuning.md) · [机器人外设与 Slot 架构](../02_Topics/robot_peripheral_and_slot_architecture.md) · [Flow Matching Loss 陷阱](../02_Topics/vla_flow_matching_loss_vs_ood.md) · [ROS 2 RMW 避坑](../02_Topics/ros2_rmw_shell_mismatch_pitfall.md) · [Chrony 离线时钟同步](../02_Topics/robot_lan_chrony_ntp_sync.md) · [Wayland/ROS 2 桌面避坑](../02_Topics/ubuntu_wayland_ros2_desktop_pitfalls.md)
+- `2026-12-24` — [Pi0 到 Pi0.5 (`openpi`) 架构精读与闭环工程实战](../02_Topics/Papers/2026-12-24_pi0_to_pi05_openpi_deep_dive.md)
 - `2026-12-18` — [Ubuntu 全局主题一键切换手册（theme-switch）](../02_Topics/ubuntu_theme_switch_guide.md)
